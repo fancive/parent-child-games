@@ -3,15 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff6fb" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
     />
-    <title>小公主换装</title>
+    <title>小公主换装 · 游戏小屋</title>
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../shared/variables.css" />
+    <link rel="stylesheet" href="../shared/shell.css" />
+    <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <nav class="pcg-shell" aria-label="游戏导航">
+      <a class="pcg-shell-back" href="../index.html">
+        <span class="pcg-shell-chevron" aria-hidden="true">‹</span>
+        <span>游戏小屋</span>
+      </a>
+      <span class="pcg-shell-title">小公主换装</span>
+      <button
+        class="pcg-sound-btn"
+        type="button"
+        data-pcg-sound-toggle
+        aria-pressed="true"
+        aria-label="关闭游戏声音"
+      >
+        声音开
+      </button>
+    </nav>
+
     <div id="welcome" class="screen active" role="region" aria-label="欢迎页面">
       <div class="welcome-decor" aria-hidden="true">
         <span class="wd wd-1">✨</span>
@@ -78,6 +99,7 @@
     <div class="confetti-container" id="confetti" aria-hidden="true"></div>
 
     <script src="../shared/utils.js"></script>
+    <script src="../shared/shell.js"></script>
     <script src="data.js"></script>
     <script src="renderer.js"></script>
     <script src="game.js"></script>

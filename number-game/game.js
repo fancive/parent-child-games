@@ -12,10 +12,11 @@
     storageAvailable = false;
   }
   const game = new Adventure(saved);
-  let voice = false;
+  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  let voice =
+    canSpeak && (typeof window.isSoundEnabled === 'function' ? window.isSoundEnabled() : true);
   let lastStage = 0;
   let counted = 0;
-  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   function persist() {
     try {
       localStorage.setItem(SAVE_KEY, game.serialize());
@@ -452,18 +453,42 @@
       renderQuestion();
     }
   });
+  function syncVoiceButton() {
+    $('voice').setAttribute('aria-pressed', String(voice));
+    $('voice').textContent = `声音：${voice ? '开' : '关'}`;
+  }
   $('voice').disabled = !canSpeak;
   $('read').disabled = !canSpeak;
   if (!canSpeak) {
     $('voice').textContent = '声音不可用';
     $('read').textContent = '可以看图数数';
+  } else {
+    syncVoiceButton();
   }
   $('voice').addEventListener('click', () => {
     voice = !voice;
-    $('voice').setAttribute('aria-pressed', String(voice));
-    $('voice').textContent = `声音：${voice ? '开' : '关'}`;
+    if (typeof window.setSoundEnabled === 'function') {
+      window.setSoundEnabled(voice);
+    }
+    syncVoiceButton();
     if (!voice) window.speechSynthesis.cancel();
     else speak('一起开始数字冒险吧。');
+  });
+  window.addEventListener('pcg:soundchange', (event) => {
+    if (!canSpeak) return;
+    if (event && event.detail && typeof event.detail.enabled === 'boolean') {
+      voice = event.detail.enabled;
+      syncVoiceButton();
+      if (!voice) window.speechSynthesis.cancel();
+    }
+  });
+  window.addEventListener('storage', (event) => {
+    if (!canSpeak) return;
+    if (!event || event.key === 'pcg_sound_enabled') {
+      voice = typeof window.isSoundEnabled === 'function' ? window.isSoundEnabled() : true;
+      syncVoiceButton();
+      if (!voice) window.speechSynthesis.cancel();
+    }
   });
   $('read').addEventListener('click', () => speak(questionSpeech(), true));
   window.addEventListener('pagehide', () => {

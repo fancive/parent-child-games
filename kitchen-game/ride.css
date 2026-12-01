@@ -3,11 +3,11 @@ body {
 }
 .page {
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
   position: relative;
-  padding-top: 0; /* full screen ride */
+  padding-top: 0; /* full remaining screen ride */
 }
 
 .parallax-layer {
@@ -17,7 +17,7 @@ body {
   overflow: hidden;
 }
 .sky-layer {
-  top: 48px;
+  top: 8px;
   height: 35%;
 }
 .cloud {

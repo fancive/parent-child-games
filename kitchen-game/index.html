@@ -3,16 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff9ed" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
     />
-    <title>小厨师做饭 - 超市</title>
+    <title>小厨师做饭 · 超市</title>
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../shared/variables.css" />
+    <link rel="stylesheet" href="../shared/shell.css" />
     <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="shop.css" />
   </head>
   <body>
+    <nav class="pcg-shell" aria-label="游戏导航">
+      <a class="pcg-shell-back" href="../index.html">
+        <span class="pcg-shell-chevron" aria-hidden="true">‹</span>
+        <span>游戏小屋</span>
+      </a>
+      <span class="pcg-shell-title">小厨师做饭</span>
+      <button
+        class="pcg-sound-btn"
+        type="button"
+        data-pcg-sound-toggle
+        aria-pressed="true"
+        aria-label="关闭游戏声音"
+      >
+        声音开
+      </button>
+    </nav>
+
     <nav class="phase-bar" aria-label="游戏进度">
       <div class="phase-dot active" aria-current="step">🛒 超市</div>
       <div class="phase-connector" aria-hidden="true"></div>
@@ -63,6 +83,7 @@
     </div>
 
     <script src="../shared/utils.js"></script>
+    <script src="../shared/shell.js"></script>
     <script src="shared.js"></script>
     <script src="shop.js"></script>
   </body>

@@ -2,18 +2,19 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#d9edb5" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
     />
-    <title>数字冒险 · 小兔的野餐之旅</title>
+    <title>数字冒险 · 游戏小屋</title>
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="topbar">
-      <a href="../index.html" class="home-link">⌂ 游戏乐园</a>
+      <a href="../index.html" class="home-link">‹ 游戏小屋</a>
       <span class="brand">🐰 数字冒险</span>
       <button id="voice" class="quiet" aria-pressed="false">声音：关</button>
     </header>
@@ -71,6 +72,7 @@
       <p id="storage-note" class="storage-note" role="status"></p>
     </main>
     <footer>和宝贝一起，慢慢发现数字的乐趣。</footer>
+    <script src="../shared/utils.js"></script>
     <script src="model.js"></script>
     <script src="game.js"></script>
   </body>

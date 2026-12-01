@@ -9,6 +9,9 @@
 }
 body {
   margin: 0;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background-image: radial-gradient(#b3d6cc 1px, transparent 1px);
   background-size: 20px 20px;
 }

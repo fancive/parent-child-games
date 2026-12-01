@@ -19,6 +19,9 @@
 body {
   margin: 0;
   min-width: 280px;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 button,
 a {

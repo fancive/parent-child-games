@@ -8,6 +8,13 @@
   --p-text: #5b4b63;
   --p-text-soft: #9a8aa2;
   --p-shadow: rgba(90, 60, 90, 0.14);
+  --p-font-display: 'ZCOOL KuaiLe', var(--pcg-font-rounded);
+  --pcg-shell-bg: rgba(255, 246, 251, 0.94);
+  --pcg-shell-border: #f2dce9;
+  --pcg-shell-ink: var(--p-text);
+  --pcg-shell-title-color: var(--p-pink-dark);
+  --pcg-shell-btn-bg: #ffffff;
+  --pcg-shell-btn-border: #efd3e4;
 }
 
 /* Reset and base font inherited from shared/variables.css */
@@ -39,6 +46,15 @@ body {
   gap: 20px;
 }
 
+.welcome-decor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 20px;
+  opacity: 0.78;
+}
+
 .welcome-princess {
   font-size: 120px;
   will-change: transform;
@@ -57,8 +73,9 @@ body {
 }
 
 .welcome-title {
+  font-family: var(--p-font-display);
   font-size: 42px;
-  font-weight: 900;
+  font-weight: 400;
   color: var(--p-pink-dark);
   text-shadow: 2px 2px 0 #fff;
   letter-spacing: 4px;
@@ -67,7 +84,7 @@ body {
 .welcome-subtitle {
   font-size: 17px;
   color: var(--p-text);
-  max-width: 340px;
+  max-width: 440px;
   line-height: 1.5;
 }
 
@@ -638,18 +655,41 @@ body {
   }
 }
 
-body,
+body {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .screen {
-  min-height: 100dvh;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 #dressing {
-  height: 100dvh;
+  height: auto;
+  overflow: hidden;
+  padding-bottom: 0;
 }
 .dress-header {
   flex-wrap: wrap;
-  padding-top: max(8px, env(safe-area-inset-top));
+  padding-top: 8px;
   padding-left: max(12px, env(safe-area-inset-left));
   padding-right: max(12px, env(safe-area-inset-right));
+}
+.btn-start,
+.dress-title,
+.celebrate-praise {
+  font-family: var(--p-font-display);
+  font-weight: 400;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-princess,
+  .doll,
+  .doll-eyes {
+    animation: none;
+  }
 }
 .dress-main,
 .wardrobe {

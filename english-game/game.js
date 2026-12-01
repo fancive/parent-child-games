@@ -109,8 +109,16 @@ function updateVoiceStatus() {
 
 function speak(text) {
   cancelSpeech();
-  const voice = findVoice();
   const message = $('#speech-message');
+  if (typeof window.isSoundEnabled === 'function' && !window.isSoundEnabled()) {
+    if (message) {
+      message.textContent = '声音已关闭，点顶部“声音关”可以开启英语朗读。';
+      message.classList.remove('warning');
+    }
+    scheduleAdvance();
+    return;
+  }
+  const voice = findVoice();
   if (!voice) {
     if (message) {
       message.textContent = voiceDescription();
@@ -447,6 +455,11 @@ document.addEventListener('visibilitychange', () => {
 });
 if ('speechSynthesis' in window)
   window.speechSynthesis.addEventListener('voiceschanged', updateVoiceStatus);
+window.addEventListener('pcg:soundchange', (event) => {
+  if (event && event.detail && event.detail.enabled === false) {
+    cancelSpeech();
+  }
+});
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('../sw.js').catch(() => {
     // Playing online still works when this browser does not allow offline caching.

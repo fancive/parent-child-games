@@ -2,33 +2,48 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#27684a" />
     <meta
       name="description"
       content="配合 New MidiEnglish 第三册的亲子英语复习游戏，听音找图、单词积木，慢慢玩，开心学。"
     />
-    <title>英语彩虹岛 · 亲子游戏乐园</title>
+    <title>英语彩虹岛 · 游戏小屋</title>
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../shared/shell.css" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="../shared/utils.js"></script>
+    <script src="../shared/shell.js"></script>
     <script type="module" src="game.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">跳到游戏</a>
     <div class="page-shell">
       <header class="site-header">
-        <a class="back-link" href="../">← 游戏乐园</a>
+        <a class="back-link" href="../index.html"><span aria-hidden="true">‹</span> 游戏小屋</a>
         <a class="island-brand" href="./" aria-label="英语彩虹岛首页"
           ><span aria-hidden="true">🌈</span> 英语彩虹岛</a
         >
-        <button
-          class="album-link"
-          id="album-toggle"
-          type="button"
-          aria-expanded="false"
-          aria-controls="sticker-album"
-        >
-          贴纸 <span id="sticker-count">0</span>/10
-        </button>
+        <div class="header-actions">
+          <button
+            class="pcg-sound-btn"
+            type="button"
+            data-pcg-sound-toggle
+            aria-pressed="true"
+            aria-label="关闭游戏声音"
+          >
+            声音开
+          </button>
+          <button
+            class="album-link"
+            id="album-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="sticker-album"
+          >
+            贴纸 <span id="sticker-count">0</span>/10
+          </button>
+        </div>
       </header>
 
       <main id="main">
