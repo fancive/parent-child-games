@@ -2,207 +2,529 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="适合 3-6 岁小朋友的亲子互动小游戏" />
-    <meta name="theme-color" content="#43a047" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="适合 3-6 岁小朋友的亲子互动小游戏小屋" />
+    <meta name="theme-color" content="#fff9ed" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'"
     />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.json" />
-    <title>亲子游戏</title>
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-
-      body {
-        font-family: -apple-system, 'Helvetica Rounded', 'Arial Rounded MT Bold', Arial, sans-serif;
-        min-height: 100vh;
-        background: linear-gradient(135deg, #e8f5e9 0%, #fff9c4 50%, #e3f2fd 100%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 40px 16px;
-      }
-
-      h1 {
-        font-size: 2.4rem;
-        color: #333;
-        margin-bottom: 8px;
-        text-align: center;
-      }
-
-      .subtitle {
-        font-size: 1.1rem;
-        color: #888;
-        margin-bottom: 40px;
-        text-align: center;
-      }
-
-      .games-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-        gap: 24px;
-        max-width: 900px;
-        width: 100%;
-      }
-
-      .game-card {
-        background: #fff;
-        border-radius: 20px;
-        padding: 32px 24px;
-        text-align: center;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-        cursor: pointer;
-        transition:
-          transform 0.2s,
-          box-shadow 0.2s;
-        text-decoration: none;
-        color: inherit;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .game-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
-      }
-
-      .game-card:active {
-        transform: translateY(0);
-      }
-
-      .game-card .card-emoji {
-        font-size: 4rem;
-        line-height: 1;
-      }
-
-      .game-card .card-title {
-        font-size: 1.3rem;
-        font-weight: 700;
-        color: #333;
-      }
-
-      .game-card .card-desc {
-        font-size: 0.9rem;
-        color: #999;
-        line-height: 1.5;
-      }
-
-      .game-card .card-tag {
-        display: inline-block;
-        padding: 3px 12px;
-        border-radius: 20px;
-        font-size: 0.75rem;
-        font-weight: 600;
-      }
-
-      .tag-ready {
-        background: #e8f5e9;
-        color: #43a047;
-      }
-
-      .tag-coming {
-        background: #f5f5f5;
-        color: #bbb;
-      }
-
-      .footer {
-        margin-top: 48px;
-        font-size: 0.85rem;
-        color: #bbb;
-      }
-    </style>
+    <title>游戏小屋 · 亲子互动小游戏</title>
+    <link rel="stylesheet" href="shared/variables.css" />
+    <link rel="stylesheet" href="shared/shell.css" />
+    <link rel="stylesheet" href="lobby.css" />
   </head>
   <body>
-    <header>
-      <h1>🎮 亲子游戏</h1>
-      <p class="subtitle">和宝贝一起玩吧！</p>
-    </header>
+    <div class="lobby-page">
+      <nav class="lobby-topbar" aria-label="顶部导航">
+        <a class="lobby-brand" href="index.html" aria-current="page">
+          <svg
+            class="lobby-brand-mark"
+            viewBox="0 0 40 40"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <rect
+              x="2"
+              y="2"
+              width="36"
+              height="36"
+              rx="12"
+              fill="#FFF3D1"
+              stroke="#E6D2A2"
+              stroke-width="2"
+            />
+            <path
+              d="M9 20.5L20 11L31 20.5"
+              stroke="#C97343"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M12.5 19V29.5C12.5 30.3 13.2 31 14 31H26C26.8 31 27.5 30.3 27.5 29.5V19"
+              fill="#FFFDF7"
+              stroke="#6D5A3F"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+            <rect
+              x="17.5"
+              y="22.5"
+              width="5"
+              height="8.5"
+              rx="2.5"
+              fill="#F8BF45"
+              stroke="#6D5A3F"
+              stroke-width="1.8"
+            />
+            <circle cx="29.5" cy="11.5" r="2.6" fill="#F8BF45" />
+          </svg>
+          <span class="lobby-brand-name">游戏小屋</span>
+        </a>
+        <button
+          class="pcg-sound-btn"
+          type="button"
+          data-pcg-sound-toggle
+          aria-pressed="true"
+          aria-label="关闭游戏声音"
+        >
+          声音开
+        </button>
+      </nav>
 
-    <main class="games-grid" role="list" aria-label="游戏列表">
-      <a
-        class="game-card"
-        href="bee-game/index.html"
-        role="listitem"
-        aria-label="小蜜蜂出发 - 可以玩啦"
-      >
-        <span class="card-emoji" aria-hidden="true">🐝</span>
-        <span class="card-title">小蜜蜂出发</span>
-        <span class="card-desc">左右飞行、发射星星，和小蜜蜂一起闯过三座花园！</span>
-        <span class="card-tag tag-ready">5–6 岁 · 可以玩啦</span>
-      </a>
+      <header class="lobby-header">
+        <h1 class="lobby-title">和宝贝一起，挑个小游戏吧</h1>
+        <p class="lobby-lead">点一下就能开始玩，没有倒计时，也没有广告。</p>
+      </header>
 
-      <a
-        class="game-card"
-        href="kitchen-game/index.html"
-        role="listitem"
-        aria-label="小厨师做饭 - 可以玩啦"
-      >
-        <span class="card-emoji" aria-hidden="true">🍳</span>
-        <span class="card-title">小厨师做饭</span>
-        <span class="card-desc">去超市购物、骑车回家、选食谱做出美味的菜肴！</span>
-        <span class="card-tag tag-ready">可以玩啦</span>
-      </a>
+      <main class="bookshelf-grid" role="list" aria-label="游戏列表">
+        <a class="game-card card-bee" href="bee-game/index.html" role="listitem">
+          <div class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="296" cy="42" r="22" fill="#FDE19A" />
+              <ellipse cx="76" cy="44" rx="28" ry="12" fill="#FFFFFF" fill-opacity="0.85" />
+              <ellipse cx="96" cy="38" rx="18" ry="10" fill="#FFFFFF" fill-opacity="0.85" />
+              <path
+                d="M0 154C68 134 148 138 220 154C276 166 322 156 360 144V190H0V154Z"
+                fill="#C6DCAA"
+              />
+              <path d="M0 168C90 152 195 154 360 166V190H0V168Z" fill="#AFCB8E" />
+              <!-- Flower buds -->
+              <circle cx="52" cy="156" r="6" fill="#FFFDF5" />
+              <circle cx="52" cy="156" r="2.5" fill="#F8BF45" />
+              <circle cx="312" cy="155" r="6" fill="#F6B9A6" />
+              <circle cx="312" cy="155" r="2.5" fill="#FFF6D6" />
+              <!-- Bubble bugs -->
+              <circle
+                cx="114"
+                cy="68"
+                r="19"
+                fill="#FFFDF4"
+                fill-opacity="0.45"
+                stroke="#FFFDF5"
+                stroke-width="2"
+              />
+              <ellipse cx="114" cy="70" rx="11" ry="9" fill="#E7A58F" />
+              <circle cx="110" cy="69" r="1.5" fill="#524733" />
+              <circle cx="118" cy="69" r="1.5" fill="#524733" />
+              <circle
+                cx="244"
+                cy="64"
+                r="17"
+                fill="#FFFDF4"
+                fill-opacity="0.45"
+                stroke="#FFFDF5"
+                stroke-width="2"
+              />
+              <ellipse cx="244" cy="66" rx="10" ry="8" fill="#C9ACD0" />
+              <circle cx="240" cy="65" r="1.5" fill="#524733" />
+              <circle cx="248" cy="65" r="1.5" fill="#524733" />
+              <!-- Stars trail -->
+              <path
+                d="M180 56L183 63L190 64L185 69L186 76L180 72.5L174 76L175 69L170 64L177 63L180 56Z"
+                fill="#F2B83C"
+              />
+              <path
+                d="M180 86L182 90.5L187 91L183.5 94.5L184 99L180 96.5L176 99L176.5 94.5L173 91L178 90.5L180 86Z"
+                fill="#F8CE6A"
+              />
+              <!-- Honeybee -->
+              <g transform="translate(180 128)">
+                <ellipse
+                  cx="-22"
+                  cy="-7"
+                  rx="14"
+                  ry="20"
+                  transform="rotate(-34 -22 -7)"
+                  fill="#FFFCF1"
+                  stroke="#DFD5BF"
+                  stroke-width="1.5"
+                />
+                <ellipse
+                  cx="22"
+                  cy="-7"
+                  rx="14"
+                  ry="20"
+                  transform="rotate(34 22 -7)"
+                  fill="#FFFCF1"
+                  stroke="#DFD5BF"
+                  stroke-width="1.5"
+                />
+                <ellipse cx="0" cy="6" rx="20" ry="23" fill="#EDB849" />
+                <rect x="-18" y="6" width="36" height="6" rx="3" fill="#6D5A3F" />
+                <rect x="-15" y="16" width="30" height="5" rx="2.5" fill="#6D5A3F" />
+                <ellipse cx="0" cy="-10" rx="20" ry="17" fill="#FFD777" />
+                <path
+                  d="M-9 -23L-14 -33M9 -23L14 -33"
+                  stroke="#6D5A3F"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+                <circle cx="-14" cy="-33" r="2.8" fill="#6D5A3F" />
+                <circle cx="14" cy="-33" r="2.8" fill="#6D5A3F" />
+                <circle cx="-7" cy="-12" r="2.4" fill="#4D412D" />
+                <circle cx="7" cy="-12" r="2.4" fill="#4D412D" />
+                <ellipse cx="-12" cy="-5" rx="4" ry="2.5" fill="#E99E78" />
+                <ellipse cx="12" cy="-5" rx="4" ry="2.5" fill="#E99E78" />
+                <path
+                  d="M-4 -6C-2.5 -3.5 2.5 -3.5 4 -6"
+                  stroke="#6D5A3F"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </g>
+            </svg>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">小蜜蜂出发</h2>
+            <p class="card-desc">左右飞行、自动发射小星星，和小蜜蜂一起闯过三座阳光花园。</p>
+            <div class="card-meta">
+              <span class="card-age">适合 5-6 岁</span>
+              <span class="card-enter" aria-hidden="true"
+                >去玩一玩 <span class="card-arrow">›</span></span
+              >
+            </div>
+          </div>
+        </a>
 
-      <a
-        class="game-card"
-        href="bear-supermarket/index.html"
-        role="listitem"
-        aria-label="小熊超市 - 可以玩啦"
-      >
-        <span class="card-emoji" aria-hidden="true">🧸</span>
-        <span class="card-title">小熊超市</span>
-        <span class="card-desc">当小店员接待顾客，练习报价和简单算数！</span>
-        <span class="card-tag tag-ready">可以玩啦</span>
-      </a>
+        <a class="game-card card-kitchen" href="kitchen-game/index.html" role="listitem">
+          <div class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Kitchen counter -->
+              <rect x="0" y="142" width="360" height="48" fill="#F2C894" />
+              <line x1="0" y1="142" x2="360" y2="142" stroke="#DFA96B" stroke-width="3" />
+              <!-- Soft steam -->
+              <path
+                d="M154 74C150 64 159 56 155 46"
+                stroke="#FFFFFF"
+                stroke-width="4"
+                stroke-linecap="round"
+                opacity="0.85"
+              />
+              <path
+                d="M180 68C176 56 186 48 181 36"
+                stroke="#FFFFFF"
+                stroke-width="4.5"
+                stroke-linecap="round"
+                opacity="0.9"
+              />
+              <path
+                d="M206 74C202 64 211 56 207 46"
+                stroke="#FFFFFF"
+                stroke-width="4"
+                stroke-linecap="round"
+                opacity="0.85"
+              />
+              <!-- Wooden spoon -->
+              <path d="M220 96L248 56" stroke="#B67844" stroke-width="7" stroke-linecap="round" />
+              <ellipse
+                cx="251"
+                cy="52"
+                rx="11"
+                ry="8"
+                transform="rotate(-48 251 52)"
+                fill="#C98A54"
+              />
+              <!-- Cooking pot -->
+              <rect
+                x="116"
+                y="96"
+                width="128"
+                height="58"
+                rx="18"
+                fill="#E36E4E"
+                stroke="#6D4B3A"
+                stroke-width="3"
+              />
+              <rect
+                x="100"
+                y="106"
+                width="18"
+                height="10"
+                rx="5"
+                fill="#C9593B"
+                stroke="#6D4B3A"
+                stroke-width="2.5"
+              />
+              <rect
+                x="242"
+                y="106"
+                width="18"
+                height="10"
+                rx="5"
+                fill="#C9593B"
+                stroke="#6D4B3A"
+                stroke-width="2.5"
+              />
+              <rect
+                x="112"
+                y="88"
+                width="136"
+                height="14"
+                rx="7"
+                fill="#FFFDF7"
+                stroke="#6D4B3A"
+                stroke-width="3"
+              />
+              <path
+                d="M168 88C168 80 192 80 192 88"
+                stroke="#6D4B3A"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <!-- Pot face -->
+              <circle cx="164" cy="124" r="3" fill="#4D3629" />
+              <circle cx="196" cy="124" r="3" fill="#4D3629" />
+              <path
+                d="M174 131C177 135 183 135 186 131"
+                stroke="#4D3629"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+              <!-- Tomato & carrot -->
+              <circle cx="74" cy="144" r="18" fill="#E95B4B" stroke="#6D4B3A" stroke-width="2.5" />
+              <path
+                d="M68 127C72 122 76 122 80 127"
+                stroke="#5D8C46"
+                stroke-width="3.5"
+                stroke-linecap="round"
+              />
+              <ellipse
+                cx="290"
+                cy="146"
+                rx="22"
+                ry="13"
+                fill="#77AE58"
+                stroke="#4F7339"
+                stroke-width="2.5"
+              />
+              <circle cx="286" cy="136" r="11" fill="#8BC068" stroke="#4F7339" stroke-width="2.2" />
+            </svg>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">小厨师做饭</h2>
+            <p class="card-desc">先去超市买食材、骑车回家，再跟着步骤洗切煮出香喷喷的菜。</p>
+            <div class="card-meta">
+              <span class="card-age">适合 3-6 岁</span>
+              <span class="card-enter" aria-hidden="true"
+                >去玩一玩 <span class="card-arrow">›</span></span
+              >
+            </div>
+          </div>
+        </a>
 
-      <a
-        class="game-card"
-        href="princess-dressup/index.html"
-        role="listitem"
-        aria-label="小公主换装 - 可以玩啦"
-      >
-        <span class="card-emoji" aria-hidden="true">👸</span>
-        <span class="card-title">小公主换装</span>
-        <span class="card-desc">挑选发型、裙子和鞋子，把小公主打扮得漂漂亮亮！</span>
-        <span class="card-tag tag-ready">可以玩啦</span>
-      </a>
+        <a class="game-card card-bear" href="bear-supermarket/index.html" role="listitem">
+          <div class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Striped awning -->
+              <path
+                d="M36 28H324L336 62H24L36 28Z"
+                fill="#FFFDF7"
+                stroke="#7A5A3E"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+              />
+              <path d="M72 28H114L108 62H60L72 28Z" fill="#E78B67" />
+              <path d="M156 28H204L204 62H156L156 28Z" fill="#E78B67" />
+              <path d="M246 28H288L300 62H252L246 28Z" fill="#E78B67" />
+              <!-- Shop counter -->
+              <rect x="0" y="138" width="360" height="52" fill="#E9C398" />
+              <line x1="0" y1="138" x2="360" y2="138" stroke="#B68352" stroke-width="3" />
+              <!-- Bear shopkeeper -->
+              <g transform="translate(180 108)">
+                <circle
+                  cx="-25"
+                  cy="-24"
+                  r="12"
+                  fill="#B68153"
+                  stroke="#5E402A"
+                  stroke-width="2.5"
+                />
+                <circle
+                  cx="25"
+                  cy="-24"
+                  r="12"
+                  fill="#B68153"
+                  stroke="#5E402A"
+                  stroke-width="2.5"
+                />
+                <circle cx="-25" cy="-24" r="6" fill="#E6B88F" />
+                <circle cx="25" cy="-24" r="6" fill="#E6B88F" />
+                <ellipse
+                  cx="0"
+                  cy="24"
+                  rx="34"
+                  ry="26"
+                  fill="#B68153"
+                  stroke="#5E402A"
+                  stroke-width="2.5"
+                />
+                <path d="M-20 18H20V36H-20V18Z" fill="#6F9A67" stroke="#5E402A" stroke-width="2" />
+                <circle cx="0" cy="-6" r="29" fill="#C48F5E" stroke="#5E402A" stroke-width="2.5" />
+                <ellipse cx="0" cy="3" rx="14" ry="11" fill="#F6DFC4" />
+                <ellipse cx="0" cy="-1" rx="5.5" ry="4" fill="#4D3629" />
+                <circle cx="-11" cy="-10" r="2.8" fill="#4D3629" />
+                <circle cx="11" cy="-10" r="2.8" fill="#4D3629" />
+                <path
+                  d="M-4 6C-2 9 2 9 4 6"
+                  stroke="#4D3629"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </g>
+              <!-- Gold coin -->
+              <circle cx="90" cy="128" r="19" fill="#F8C446" stroke="#9B6E1C" stroke-width="2.5" />
+              <circle cx="90" cy="128" r="12" fill="#FDE084" />
+              <path
+                d="M90 121V135M85 125H95M85 130H95"
+                stroke="#9B6E1C"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
+              <!-- Toy blocks -->
+              <rect
+                x="256"
+                y="114"
+                width="28"
+                height="24"
+                rx="6"
+                fill="#7AB3E0"
+                stroke="#4D667A"
+                stroke-width="2.2"
+              />
+              <rect
+                x="278"
+                y="122"
+                width="24"
+                height="16"
+                rx="5"
+                fill="#F29479"
+                stroke="#7A4C3E"
+                stroke-width="2.2"
+              />
+              <polygon
+                points="270,94 284,114 256,114"
+                fill="#F8C446"
+                stroke="#8A6721"
+                stroke-width="2.2"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">小熊超市</h2>
+            <p class="card-desc">当玩具店小掌柜，给顾客报价、讲价，在游戏里练习算数。</p>
+            <div class="card-meta">
+              <span class="card-age">适合 4-6 岁</span>
+              <span class="card-enter" aria-hidden="true"
+                >去玩一玩 <span class="card-arrow">›</span></span
+              >
+            </div>
+          </div>
+        </a>
 
-      <div
-        class="game-card"
-        style="opacity: 0.5; cursor: default"
-        role="listitem"
-        aria-label="涂色画板 - 即将上线"
-        aria-disabled="true"
-      >
-        <span class="card-emoji" aria-hidden="true">🎨</span>
-        <span class="card-title">涂色画板</span>
-        <span class="card-desc">选颜色给可爱的图案涂上漂亮的颜色</span>
-        <span class="card-tag tag-coming">即将上线</span>
-      </div>
+        <a class="game-card card-princess" href="princess-dressup/index.html" role="listitem">
+          <div class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Arch backdrop -->
+              <path
+                d="M108 190V92C108 52 140 24 180 24C220 24 252 52 252 92V190H108Z"
+                fill="#FFF8FD"
+                fill-opacity="0.72"
+              />
+              <!-- Sparkles -->
+              <path d="M74 62L77 69L84 72L77 75L74 82L71 75L64 72L71 69L74 62Z" fill="#F3C24B" />
+              <path
+                d="M286 58L289 65L296 68L289 71L286 78L283 71L276 68L283 65L286 58Z"
+                fill="#F3C24B"
+              />
+              <circle cx="96" cy="116" r="5" fill="#F29DC4" opacity="0.7" />
+              <circle cx="268" cy="122" r="6" fill="#B9A0E6" opacity="0.7" />
+              <!-- Crown -->
+              <path
+                d="M148 76L156 46L171 62L180 40L189 62L204 46L212 76H148Z"
+                fill="#FAD05A"
+                stroke="#855E22"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+              />
+              <circle cx="180" cy="64" r="4" fill="#EA75AD" />
+              <circle cx="163" cy="67" r="3" fill="#9E87D9" />
+              <circle cx="197" cy="67" r="3" fill="#9E87D9" />
+              <!-- Dress silhouette -->
+              <path
+                d="M160 92H200L196 116L228 164C202 174 158 174 132 164L164 116L160 92Z"
+                fill="#F49BC4"
+                stroke="#7A4668"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+              />
+              <path d="M164 116H196L210 166C191 171 169 171 150 166L164 116Z" fill="#FAD0E3" />
+              <!-- Waist ribbon -->
+              <rect
+                x="159"
+                y="111"
+                width="42"
+                height="9"
+                rx="4.5"
+                fill="#B59BE6"
+                stroke="#7A4668"
+                stroke-width="2"
+              />
+              <circle
+                cx="180"
+                cy="115.5"
+                r="4.5"
+                fill="#FAD05A"
+                stroke="#7A4668"
+                stroke-width="1.8"
+              />
+              <!-- Slipper pair -->
+              <ellipse
+                cx="90"
+                cy="158"
+                rx="16"
+                ry="7"
+                fill="#B59BE6"
+                stroke="#6E4E8C"
+                stroke-width="2"
+              />
+              <ellipse
+                cx="272"
+                cy="158"
+                rx="16"
+                ry="7"
+                fill="#F49BC4"
+                stroke="#7A4668"
+                stroke-width="2"
+              />
+            </svg>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">小公主换装</h2>
+            <p class="card-desc">自由搭配发型、礼服、发饰和舞台背景，给小公主拍张漂亮合影。</p>
+            <div class="card-meta">
+              <span class="card-age">适合 3-6 岁</span>
+              <span class="card-enter" aria-hidden="true"
+                >去玩一玩 <span class="card-arrow">›</span></span
+              >
+            </div>
+          </div>
+        </a>
+      </main>
 
-      <div
-        class="game-card"
-        style="opacity: 0.5; cursor: default"
-        role="listitem"
-        aria-label="数字冒险 - 即将上线"
-        aria-disabled="true"
-      >
-        <span class="card-emoji" aria-hidden="true">🔢</span>
-        <span class="card-title">数字冒险</span>
-        <span class="card-desc">在游戏中认识数字和简单的加减法</span>
-        <span class="card-tag tag-coming">即将上线</span>
-      </div>
-    </main>
+      <footer class="lobby-footer">
+        <span>适合 3-6 岁小朋友与爸爸妈妈一起玩</span>
+        <span>全部内容本地运行，离线也能打开</span>
+      </footer>
+    </div>
 
-    <footer class="footer">适合 3-6 岁小朋友 ❤️</footer>
-
+    <script src="shared/utils.js"></script>
+    <script src="shared/shell.js"></script>
     <script src="shared/init.js"></script>
   </body>
 </html>

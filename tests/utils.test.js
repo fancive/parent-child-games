@@ -7,6 +7,9 @@ import { dirname, join } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+let oscillatorCount = 0;
+const dispatchedEvents = [];
+
 // Build a minimal browser-like sandbox
 const sandbox = {
   setTimeout: globalThis.setTimeout,
@@ -15,8 +18,18 @@ const sandbox = {
   JSON: globalThis.JSON,
   Float32Array: globalThis.Float32Array,
   String: globalThis.String,
+  Boolean: globalThis.Boolean,
   Error: globalThis.Error,
   console: globalThis.console,
+  CustomEvent: class {
+    constructor(type, init = {}) {
+      this.type = type;
+      this.detail = init.detail;
+    }
+  },
+  dispatchEvent(ev) {
+    dispatchedEvents.push(ev);
+  },
   navigator: { vibrate: () => true },
   document: {
     getElementById: () => null,
@@ -44,8 +57,10 @@ const sandbox = {
       this.currentTime = 0;
       this.destination = {};
       this.sampleRate = 44100;
+      this.state = 'running';
     }
     createOscillator() {
+      oscillatorCount++;
       return {
         connect() {},
         start() {},
@@ -91,7 +106,17 @@ const utilsCode = readFileSync(join(__dirname, '..', 'shared', 'utils.js'), 'utf
 vm.createContext(sandbox);
 vm.runInContext(utilsCode, sandbox);
 
-const { playSound, vibrate, debounceClick, saveState, loadState, showConfetti } = sandbox;
+const {
+  playSound,
+  isSoundEnabled,
+  setSoundEnabled,
+  toggleSound,
+  vibrate,
+  debounceClick,
+  saveState,
+  loadState,
+  showConfetti,
+} = sandbox;
 
 describe('playSound', () => {
   test('does not throw for known sound types', () => {
@@ -113,6 +138,48 @@ describe('playSound', () => {
 
   test('does not throw for unknown sound type', () => {
     assert.doesNotThrow(() => playSound('nonexistent'));
+  });
+
+  test('respects global mute state', () => {
+    sandbox.localStorage.clear();
+    oscillatorCount = 0;
+    playSound('ding');
+    assert.equal(oscillatorCount, 1);
+
+    setSoundEnabled(false);
+    playSound('ding');
+    assert.equal(oscillatorCount, 1, 'should not create oscillator while muted');
+
+    setSoundEnabled(true);
+    playSound('ding');
+    assert.equal(oscillatorCount, 2, 'should resume audio when unmuted');
+  });
+});
+
+describe('global sound state', () => {
+  beforeEach(() => {
+    sandbox.localStorage.clear();
+    dispatchedEvents.length = 0;
+  });
+
+  test('defaults to enabled when localStorage is empty', () => {
+    assert.equal(isSoundEnabled(), true);
+  });
+
+  test('persists sound preference and dispatches pcg:soundchange', () => {
+    assert.equal(setSoundEnabled(false), false);
+    assert.equal(sandbox.localStorage.getItem('pcg_sound_enabled'), 'false');
+    assert.equal(isSoundEnabled(), false);
+    assert.equal(dispatchedEvents.length, 1);
+    assert.equal(dispatchedEvents[0].type, 'pcg:soundchange');
+    assert.equal(dispatchedEvents[0].detail.enabled, false);
+  });
+
+  test('toggleSound flips persisted state', () => {
+    assert.equal(toggleSound(), false);
+    assert.equal(isSoundEnabled(), false);
+    assert.equal(toggleSound(), true);
+    assert.equal(isSoundEnabled(), true);
   });
 });
 

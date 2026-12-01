@@ -1,6 +1,38 @@
 let money = STARTING_MONEY;
 let cart = [];
 
+// Debounced buy (defined before init/buildShelves binds listeners)
+const onShopItemClick = debounceClick(function (e) {
+  const el = this;
+  const id = el.dataset.id;
+  const ing = getIngredient(id);
+  if (!ing || cart.includes(id)) return;
+
+  if (money < ing.price) {
+    playSound('error');
+    flashClass('wallet', 'shake', 400);
+    el.classList.add('cant-afford');
+    setTimeout(() => el.classList.remove('cant-afford'), 300);
+    return;
+  }
+
+  money -= ing.price;
+  cart.push(id);
+  playSound('buy');
+  document.getElementById('wallet-amount').textContent = money;
+  flashClass('wallet', 'pulse', 300);
+
+  // Ripple
+  spawnRipple(el, e);
+
+  // Fly to cart
+  flyToCart(ing, el);
+
+  // Mark bought
+  el.classList.add('bought');
+  updateGoHomeBtn();
+}, 200);
+
 // ===== INIT =====
 (function init() {
   if (localStorage.getItem('pcg_kitchen-back-to-shop')) {
@@ -63,38 +95,6 @@ function buildShelves() {
   }
   shelves.appendChild(frag);
 }
-
-// Debounced buy
-const onShopItemClick = debounceClick(function (e) {
-  const el = this;
-  const id = el.dataset.id;
-  const ing = getIngredient(id);
-  if (!ing || cart.includes(id)) return;
-
-  if (money < ing.price) {
-    playSound('error');
-    flashClass('wallet', 'shake', 400);
-    el.classList.add('cant-afford');
-    setTimeout(() => el.classList.remove('cant-afford'), 300);
-    return;
-  }
-
-  money -= ing.price;
-  cart.push(id);
-  playSound('buy');
-  document.getElementById('wallet-amount').textContent = money;
-  flashClass('wallet', 'pulse', 300);
-
-  // Ripple
-  spawnRipple(el, e);
-
-  // Fly to cart
-  flyToCart(ing, el);
-
-  // Mark bought
-  el.classList.add('bought');
-  updateGoHomeBtn();
-}, 200);
 
 function spawnRipple(el, e) {
   const rect = el.getBoundingClientRect();

@@ -1,9 +1,12 @@
-const CACHE = 'pcg-v5-bee';
+const CACHE = 'pcg-v6-shell';
 const ASSETS = [
   './',
   './index.html',
+  './lobby.css',
   './manifest.json',
   './shared/utils.js',
+  './shared/shell.js',
+  './shared/shell.css',
   './shared/init.js',
   './shared/variables.css',
   './kitchen-game/index.html',
@@ -23,6 +26,7 @@ const ASSETS = [
   './bear-supermarket/renderer.js',
   './bear-supermarket/game.js',
   './princess-dressup/index.html',
+  './princess-dressup/font.css',
   './princess-dressup/styles.css',
   './princess-dressup/data.js',
   './princess-dressup/renderer.js',

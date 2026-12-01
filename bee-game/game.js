@@ -12,7 +12,7 @@
   const held = new Set();
   let pointer = null;
   let audio;
-  let soundOn = true;
+  let soundOn = typeof window.isSoundEnabled === 'function' ? window.isSoundEnabled() : true;
   let previousStatus = '';
   let previousScore = -1;
   let lastTime = 0;
@@ -381,11 +381,34 @@
     canvas.focus({ preventScroll: true });
   });
   pause.addEventListener('click', togglePause);
+
+  function syncSoundButton() {
+    sound.setAttribute('aria-pressed', String(soundOn));
+    sound.setAttribute('aria-label', soundOn ? '关闭游戏声音' : '开启游戏声音');
+    sound.textContent = soundOn ? '♪ 声音开' : '♪ 声音关';
+  }
+  syncSoundButton();
+
   sound.addEventListener('click', () => {
     soundOn = !soundOn;
-    sound.setAttribute('aria-pressed', String(soundOn));
-    sound.textContent = soundOn ? '♪ 声音开' : '♪ 声音关';
+    if (typeof window.setSoundEnabled === 'function') {
+      window.setSoundEnabled(soundOn);
+    }
+    syncSoundButton();
     if (soundOn) tone('start');
+  });
+
+  window.addEventListener('pcg:soundchange', (event) => {
+    if (event && event.detail && typeof event.detail.enabled === 'boolean') {
+      soundOn = event.detail.enabled;
+      syncSoundButton();
+    }
+  });
+  window.addEventListener('storage', (event) => {
+    if (!event || event.key === 'pcg_sound_enabled') {
+      soundOn = typeof window.isSoundEnabled === 'function' ? window.isSoundEnabled() : true;
+      syncSoundButton();
+    }
   });
   for (const [id, direction] of [
     ['left', -1],

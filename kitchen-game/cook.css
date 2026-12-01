@@ -2,7 +2,8 @@ body {
   background: linear-gradient(180deg, #fff8e1 0%, #ffecb3 100%);
 }
 .page {
-  padding-top: 56px;
+  padding-top: 4px;
+  padding-bottom: var(--pcg-safe-bottom, 0px);
 }
 
 /* ===== Recipe selection ===== */

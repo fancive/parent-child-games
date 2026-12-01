@@ -24,19 +24,19 @@
 /* Reset and base font inherited from shared/variables.css */
 
 body {
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
 /* ===== PHASE BAR ===== */
 .phase-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 48px;
-  background: rgba(255, 255, 255, 0.95);
+  position: relative;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -44,20 +44,22 @@ body {
   justify-content: center;
   gap: 8px;
   z-index: 50;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 .phase-dot {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 14px;
+  padding: 4px 12px;
   border-radius: 20px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  min-height: var(--touch-min);
+  min-height: 32px;
   background: var(--c-bg-inactive);
   color: var(--c-text-muted);
-  transition: all 0.4s;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
 .phase-dot.active {
   background: var(--c-orange);
@@ -121,8 +123,8 @@ body {
 .page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
   animation: page-enter 0.4s ease-out;
 }
 @keyframes page-enter {
@@ -334,11 +336,11 @@ body {
 }
 @keyframes confetti-fall {
   from {
-    transform: translateY(-10vh) rotate(0deg);
+    transform: translateY(-10dvh) rotate(0deg);
     opacity: 1;
   }
   to {
-    transform: translateY(110vh) rotate(720deg);
+    transform: translateY(110dvh) rotate(720deg);
     opacity: 0;
   }
 }

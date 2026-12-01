@@ -1,10 +1,50 @@
 // shared/utils.js — cross-game utilities for parent-child-games
 
 // ===== AUDIO =====
+const _PCG_SOUND_KEY = 'sound_enabled';
 let _pcgAudioCtx;
+
 function _pcgGetAudio() {
   if (!_pcgAudioCtx) _pcgAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (_pcgAudioCtx.state === 'suspended' && typeof _pcgAudioCtx.resume === 'function') {
+    _pcgAudioCtx.resume().catch(() => {});
+  }
   return _pcgAudioCtx;
+}
+
+/**
+ * Return whether global game sound is enabled (defaults to true).
+ * @returns {boolean}
+ */
+function isSoundEnabled() {
+  return loadState(_PCG_SOUND_KEY, true) !== false;
+}
+
+/**
+ * Persist global sound preference and notify listeners.
+ * @param {boolean} enabled
+ * @returns {boolean} New sound state
+ */
+function setSoundEnabled(enabled) {
+  const next = Boolean(enabled);
+  saveState(_PCG_SOUND_KEY, next);
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      const EventCtor = typeof CustomEvent === 'function' ? CustomEvent : null;
+      if (EventCtor) {
+        window.dispatchEvent(new EventCtor('pcg:soundchange', { detail: { enabled: next } }));
+      }
+    }
+  } catch (e) {}
+  return next;
+}
+
+/**
+ * Toggle global sound preference.
+ * @returns {boolean} New sound state
+ */
+function toggleSound() {
+  return setSoundEnabled(!isSoundEnabled());
 }
 
 /**
@@ -13,15 +53,18 @@ function _pcgGetAudio() {
  */
 function vibrate(pattern) {
   try {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     navigator.vibrate && navigator.vibrate(pattern);
   } catch (e) {}
 }
 
 /**
  * Play a synthesized sound effect via Web Audio API.
+ * Respects global mute setting via isSoundEnabled().
  * @param {'buy'|'return'|'error'|'splash'|'chop'|'plop'|'sizzle'|'fanfare'|'bell'|'ding'} type
  */
 function playSound(type) {
+  if (!isSoundEnabled()) return;
   try {
     const ctx = _pcgGetAudio();
     const t = ctx.currentTime;
@@ -125,14 +168,16 @@ function playSound(type) {
 }
 
 // ===== CONFETTI =====
-(function () {
-  if (document.getElementById('_pcg_confetti_style')) return;
-  const s = document.createElement('style');
-  s.id = '_pcg_confetti_style';
-  s.textContent =
-    '@keyframes pcgConfettiFall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}';
-  document.head.appendChild(s);
-})();
+function _pcgEnsureConfettiStyle() {
+  try {
+    if (document.getElementById('_pcg_confetti_style')) return;
+    const s = document.createElement('style');
+    s.id = '_pcg_confetti_style';
+    s.textContent =
+      '@keyframes pcgConfettiFall{to{transform:translateY(110dvh) rotate(720deg);opacity:0}}';
+    document.head.appendChild(s);
+  } catch (e) {}
+}
 
 /**
  * Spawn falling confetti pieces inside a container element.
@@ -140,6 +185,7 @@ function playSound(type) {
  * @param {number} [count=30] - Number of confetti pieces to create
  */
 function showConfetti(container, count = 30) {
+  _pcgEnsureConfettiStyle();
   while (container.children.length > 30) container.removeChild(container.firstChild);
   const colors = [
     '#FF6B6B',
