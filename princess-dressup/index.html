@@ -61,6 +61,8 @@
       <header class="dress-header">
         <div class="dress-title" aria-hidden="true">👸 小公主换装</div>
         <div class="dress-tools" role="toolbar" aria-label="工具">
+          <button class="tool-btn" id="btn-invite" aria-label="舞会邀请函">💌</button>
+          <button class="tool-btn" id="btn-album" aria-label="公主纪念册">👑</button>
           <button class="tool-btn" id="btn-random" aria-label="随机搭配">🎲 随机</button>
           <button class="tool-btn" id="btn-reset" aria-label="重来">🧺 重来</button>
           <button class="tool-btn primary" id="btn-done" aria-label="完成，看看漂亮的小公主">
@@ -68,6 +70,28 @@
           </button>
         </div>
       </header>
+
+      <div class="invite-banner" id="invite-banner" hidden role="status" aria-live="polite">
+        <span class="invite-text" id="invite-text"></span>
+        <div class="invite-actions">
+          <button
+            class="invite-mini-btn"
+            id="btn-invite-next"
+            type="button"
+            aria-label="换一张邀请函"
+          >
+            换一题
+          </button>
+          <button
+            class="invite-mini-btn"
+            id="btn-invite-close"
+            type="button"
+            aria-label="关闭邀请函"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
 
       <main class="dress-main">
         <div class="stage-wrap">
@@ -87,12 +111,36 @@
 
     <div id="celebrate" class="overlay" role="dialog" aria-label="打扮完成" hidden>
       <div class="celebrate-inner">
-        <div class="celebrate-doll bg-castle" id="celebrate-doll"></div>
+        <div class="celebrate-doll bg-castle" id="celebrate-doll">
+          <div class="stage-decor" id="celebrate-decor" aria-hidden="true"></div>
+          <div class="celebrate-doll-figure" id="celebrate-doll-figure"></div>
+        </div>
         <div class="celebrate-praise" id="celebrate-praise"></div>
         <div class="celebrate-btns">
+          <button class="btn-photo" id="btn-save-photo" type="button" aria-label="保存纪念照">
+            📷 保存照片
+          </button>
+          <button class="btn-album-save" id="btn-save-album" type="button" aria-label="存进纪念册">
+            💖 存进纪念册
+          </button>
           <button class="btn-continue" id="btn-continue" aria-label="继续打扮">继续打扮</button>
           <a class="btn-home" href="../index.html" aria-label="回到首页">回到首页</a>
         </div>
+      </div>
+    </div>
+
+    <div id="album-overlay" class="overlay" role="dialog" aria-label="公主纪念册" hidden>
+      <div class="album-inner">
+        <div class="album-header">
+          <h2>👑 公主纪念册</h2>
+          <button class="tool-btn" id="btn-album-close" type="button" aria-label="关闭纪念册">
+            ✕
+          </button>
+        </div>
+        <div class="album-grid" id="album-grid"></div>
+        <p class="album-empty" id="album-empty" hidden>
+          还没有收藏造型哦，打扮好后点“📸 好啦！”存进纪念册吧！
+        </p>
       </div>
     </div>
 

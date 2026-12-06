@@ -76,17 +76,22 @@ body {
   z-index: 10;
 }
 .biker-body {
+  display: inline-block;
+  transform: scaleX(-1);
   animation: biker-bounce 0.35s ease-in-out infinite alternate;
 }
 @keyframes biker-bounce {
+  from {
+    transform: scaleX(-1) translateY(0);
+  }
   to {
-    transform: translateY(-4px);
+    transform: scaleX(-1) translateY(-4px);
   }
 }
 .shopping-bag {
   position: absolute;
   top: -10px;
-  right: -15px;
+  left: -14px;
   font-size: 1.2rem;
   animation: bag-swing 0.5s ease-in-out infinite alternate;
 }

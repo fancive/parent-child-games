@@ -2,6 +2,9 @@
 
 // ===== AUDIO =====
 const _PCG_SOUND_KEY = 'sound_enabled';
+const _PCG_SCALE = [
+  261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3, 587.3, 659.3, 698.5, 784.0,
+];
 let _pcgAudioCtx;
 
 function _pcgGetAudio() {
@@ -61,9 +64,10 @@ function vibrate(pattern) {
 /**
  * Play a synthesized sound effect via Web Audio API.
  * Respects global mute setting via isSoundEnabled().
- * @param {'buy'|'return'|'error'|'splash'|'chop'|'plop'|'sizzle'|'fanfare'|'bell'|'ding'} type
+ * @param {'buy'|'return'|'error'|'splash'|'chop'|'plop'|'sizzle'|'fanfare'|'bell'|'ding'|'note'|'pop'|'sparkle'|'gentleNo'|'victory'} type
+ * @param {number} [step=0] - Optional scale index for melodic sounds ('note', 'pop')
  */
-function playSound(type) {
+function playSound(type, step = 0) {
   if (!isSoundEnabled()) return;
   try {
     const ctx = _pcgGetAudio();
@@ -161,6 +165,71 @@ function playSound(type) {
         const o = makeOsc(880, 0.5, 0.25);
         o.frequency.setValueAtTime(1320, t + 0.1);
         vibrate(20);
+        break;
+      }
+      case 'note': {
+        const idx = Math.abs(Math.floor(step)) % _PCG_SCALE.length;
+        const freq = _PCG_SCALE[idx];
+        makeOsc(freq, 0.22, 0.2, 'triangle');
+        makeOsc(freq * 2, 0.12, 0.06, 'sine');
+        vibrate(12);
+        break;
+      }
+      case 'pop': {
+        const idx = Math.min(Math.max(0, Math.floor(step)), _PCG_SCALE.length - 1);
+        const base = _PCG_SCALE[idx] * 1.25;
+        const o = makeOsc(base, 0.13, 0.18, 'sine');
+        o.frequency.exponentialRampToValueAtTime(base * 1.45, t + 0.09);
+        vibrate(15);
+        break;
+      }
+      case 'sparkle': {
+        [0, 0.07, 0.14].forEach((dt, i) => {
+          const o = ctx.createOscillator(),
+            g = ctx.createGain();
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.type = 'triangle';
+          o.frequency.value = [659.3, 880, 1174.7][i];
+          g.gain.setValueAtTime(0.14, t + dt);
+          g.gain.exponentialRampToValueAtTime(0.01, t + dt + 0.2);
+          o.start(t + dt);
+          o.stop(t + dt + 0.2);
+        });
+        vibrate(18);
+        break;
+      }
+      case 'gentleNo': {
+        [0, 0.12].forEach((dt, i) => {
+          const o = ctx.createOscillator(),
+            g = ctx.createGain();
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.type = 'sine';
+          o.frequency.value = i === 0 ? 330 : 262;
+          g.gain.setValueAtTime(0.14, t + dt);
+          g.gain.exponentialRampToValueAtTime(0.01, t + dt + 0.14);
+          o.start(t + dt);
+          o.stop(t + dt + 0.14);
+        });
+        vibrate(25);
+        break;
+      }
+      case 'victory': {
+        [523.3, 659.3, 784, 659.3, 880, 1046.5].forEach((freq, i) => {
+          const dt = i * 0.11;
+          const o = ctx.createOscillator(),
+            g = ctx.createGain();
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.type = 'triangle';
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0.18, t + dt);
+          g.gain.exponentialRampToValueAtTime(0.01, t + dt + (i === 5 ? 0.36 : 0.18));
+          o.start(t + dt);
+          o.stop(t + dt + (i === 5 ? 0.36 : 0.18));
+        });
+        vibrate([25, 40, 25, 40, 90]);
         break;
       }
     }

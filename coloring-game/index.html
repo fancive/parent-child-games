@@ -12,7 +12,10 @@
     <header>
       <a href="../index.html" class="back">‹ 游戏小屋</a>
       <h1>小小画室 <span>每一种颜色，都很漂亮</span></h1>
-      <button id="download">↓ 保存图片</button>
+      <div class="header-actions">
+        <button id="sfx" type="button" aria-pressed="true" aria-label="开关音效">🔊</button>
+        <button id="download">↓ 保存图片</button>
+      </div>
     </header>
     <main>
       <nav class="pages" aria-label="选择画纸">
@@ -47,6 +50,7 @@
             </select></label
           >
           <button id="undo" disabled>↶ 撤销</button><button id="redo" disabled>↷ 重做</button
+          ><button id="showcase" type="button">✨ 展示作品</button
           ><button id="clear">重新画</button>
         </div>
       </section>
@@ -64,6 +68,16 @@
         <button value="cancel">继续画</button><button value="clear">清空这张</button>
       </form>
     </dialog>
+    <dialog id="showcase-dialog" class="showcase-dialog" aria-labelledby="showcase-title">
+      <h2 id="showcase-title">✨ 你的作品真棒！</h2>
+      <div id="showcase-frame" class="showcase-frame"></div>
+      <p id="showcase-caption" class="showcase-caption">裱进小画框，画里的小伙伴都开心起来啦！</p>
+      <form method="dialog">
+        <button value="save" type="button" id="showcase-save">↓ 保存图片</button>
+        <button value="close" class="showcase-close">继续画</button>
+      </form>
+    </dialog>
+    <script src="../shared/utils.js"></script>
     <script src="model.js"></script>
     <script src="game.js"></script>
   </body>

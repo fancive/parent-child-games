@@ -177,13 +177,114 @@ function updateCartBadge() {
   }
 }
 
+function getMakeableRecipes() {
+  return RECIPES.filter((r) => r.required.every((id) => cart.includes(id)));
+}
+
+function findClosestRecipeSuggestion() {
+  let best = null;
+  for (const r of RECIPES) {
+    const missing = r.required.filter((id) => !cart.includes(id));
+    if (missing.length === 0) continue;
+    const cost = missing.reduce((sum, id) => sum + getIngredient(id).price, 0);
+    const affordable = cost <= money;
+    if (
+      !best ||
+      (affordable && !best.affordable) ||
+      (affordable === best.affordable &&
+        (missing.length < best.missing.length ||
+          (missing.length === best.missing.length && cost < best.cost)))
+    ) {
+      best = { recipe: r, missing, cost, affordable };
+    }
+  }
+  return best;
+}
+
+function clearSuggestedItems() {
+  if (typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('.shop-item.suggest-needed').forEach((el) => {
+    el.classList.remove('suggest-needed');
+  });
+}
+
 function updateGoHomeBtn() {
-  document.getElementById('btn-go-home').disabled = cart.length === 0;
+  const btn = document.getElementById('btn-go-home');
+  const hint = document.getElementById('shop-hint');
+  btn.disabled = cart.length === 0;
+  const makeable = getMakeableRecipes();
+  if (cart.length === 0) {
+    btn.textContent = '🏠 回家做饭！';
+    if (hint) {
+      hint.textContent = '';
+      hint.classList.remove('warn');
+    }
+    return;
+  }
+  if (makeable.length > 0) {
+    clearSuggestedItems();
+    btn.textContent = `🏠 回家做饭（可做 ${makeable.length} 道菜）`;
+    if (hint) {
+      hint.textContent = `已可做：${makeable
+        .slice(0, 3)
+        .map((r) => r.emoji)
+        .join('')}`;
+      hint.classList.remove('warn');
+    }
+  } else {
+    btn.textContent = '🏠 回家做饭！';
+    const suggestion = findClosestRecipeSuggestion();
+    if (hint && suggestion) {
+      const names = suggestion.missing
+        .map((id) => getIngredient(id).emoji + getIngredient(id).name)
+        .join('、');
+      hint.textContent = suggestion.affordable
+        ? `还差 ${names} 就能做${suggestion.recipe.name}`
+        : '点购物车里的食材可退货换别的哦';
+      hint.classList.add('warn');
+    }
+  }
 }
 
 // ===== NAVIGATE =====
 function goHome() {
   if (cart.length === 0) return;
+  const makeable = getMakeableRecipes();
+  if (makeable.length === 0) {
+    playSound('return');
+    const suggestion = findClosestRecipeSuggestion();
+    clearSuggestedItems();
+    const hint = document.getElementById('shop-hint');
+    if (suggestion && suggestion.affordable) {
+      const names = suggestion.missing
+        .map((id) => getIngredient(id).emoji + getIngredient(id).name)
+        .join('、');
+      if (hint) {
+        hint.textContent = `💡 再买 ${names} 就能做 ${suggestion.recipe.emoji}${suggestion.recipe.name} 啦！`;
+        hint.classList.add('warn');
+        flashClass('shop-hint', 'pulse', 350);
+      }
+      if (typeof document.querySelector === 'function') {
+        let firstEl = null;
+        suggestion.missing.forEach((id) => {
+          const el = document.querySelector(`.shop-item[data-id="${id}"]`);
+          if (el) {
+            el.classList.add('suggest-needed');
+            if (!firstEl) firstEl = el;
+          }
+        });
+        if (firstEl && typeof firstEl.scrollIntoView === 'function') {
+          firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    } else if (hint) {
+      hint.textContent = '💡 钱不够凑成菜啦，点购物车里的食材退货重选吧！';
+      hint.classList.add('warn');
+      flashClass('shop-hint', 'pulse', 350);
+      flashClass('cart-area', 'bounce', 350);
+    }
+    return;
+  }
   saveGameState(money, cart);
   playSound('bell');
   navigateTo('ride.html');
@@ -242,6 +343,9 @@ function flashClass(id, cls, ms) {
     const state = loadGameState();
     money = state.money;
     cart = state.cart;
+    if (cart.length === 0 && money < 3) {
+      money = STARTING_MONEY;
+    }
     localStorage.removeItem('pcg_kitchen-back-to-shop');
   }
   document.getElementById('wallet-amount').textContent = money;

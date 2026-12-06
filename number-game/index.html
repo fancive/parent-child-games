@@ -16,7 +16,10 @@
     <header class="topbar">
       <a href="../index.html" class="home-link">‹ 游戏小屋</a>
       <span class="brand">🐰 数字冒险</span>
-      <button id="voice" class="quiet" aria-pressed="false">声音：关</button>
+      <div class="audio-controls">
+        <button id="sfx" class="quiet" aria-pressed="true">🔊 音效开</button>
+        <button id="voice" class="quiet" aria-pressed="false">读题：关</button>
+      </div>
     </header>
     <main>
       <section id="map" aria-labelledby="map-title">
@@ -49,13 +52,19 @@
         </div>
         <div id="steps" class="steps" aria-label="本关进度"></div>
         <div class="question-heading">
-          <p id="story"></p>
-          <h1 id="question-title" tabindex="-1"></h1>
+          <div id="rabbit-buddy" class="rabbit-buddy" aria-hidden="true"></div>
+          <div class="question-copy">
+            <p id="story"></p>
+            <h1 id="question-title" tabindex="-1"></h1>
+          </div>
           <button id="read" class="quiet" aria-label="朗读题目">♫ 听题目</button>
         </div>
         <div id="equation" class="equation" aria-label="算式"></div>
         <div id="objects" class="objects"></div>
-        <p id="count-help" class="count-help" aria-live="polite">点一点物品，一起数数。</p>
+        <div class="count-bar">
+          <p id="count-help" class="count-help" aria-live="polite">点一点物品，一起数数。</p>
+          <button id="recount" class="quiet recount-btn" type="button" hidden>↺ 重新数</button>
+        </div>
         <div id="answers" class="answers" role="group" aria-label="选择答案"></div>
         <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
         <button id="next" class="primary next" hidden>下一题</button>

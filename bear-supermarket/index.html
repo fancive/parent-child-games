@@ -42,12 +42,16 @@
         <div class="feature-tag">💰 讨价还价</div>
         <div class="feature-tag">🌟 赚取金币</div>
       </div>
+      <button class="btn-start" id="btn-continue" aria-label="继续营业" hidden>继续营业</button>
       <button class="btn-start" id="btn-start" aria-label="开始营业">开始营业！</button>
     </div>
 
     <div id="game" class="screen" role="region" aria-label="游戏界面">
       <header class="game-header">
-        <div class="store-name" aria-hidden="true">🐻 小熊超市</div>
+        <div class="store-name">
+          <span aria-hidden="true">🐻 小熊超市</span>
+          <span class="store-decors" id="store-decors" aria-label="小店装扮"></span>
+        </div>
         <div class="header-stats" aria-label="游戏状态">
           <div class="stat-item" aria-label="金币">
             💰 <span class="stat-value" id="hdr-money">0</span>元
@@ -88,6 +92,7 @@
       <div class="stars" id="summary-stars" aria-label="星级评价"></div>
       <div class="star-label" id="summary-star-label"></div>
       <div class="summary-stats" id="summary-stats" aria-label="营业统计"></div>
+      <div class="shop-upgrade-area" id="shop-upgrade-area" aria-label="用金币装扮小店"></div>
       <button class="btn-restart" id="btn-new-day" aria-label="开始新一天营业">
         明天继续营业！
       </button>

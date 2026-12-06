@@ -37,33 +37,63 @@
   let color = colors[0][1];
   let tool = 'fill';
   let active = null;
+  const bgLabels = {
+    garden: '天空',
+    cat: '小房间',
+    rocket: '太空',
+    dinosaur: '天空',
+    ocean: '大海',
+    castle: '天空',
+  };
+  let detailsLayer = null;
   function element(tag, attrs = {}) {
     const node = document.createElementNS(ns, tag);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
     return node;
   }
+  function bindRegion(node, id, name) {
+    node.dataset.region = id;
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', name);
+    node.addEventListener('click', () => fill(id));
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fill(id);
+      }
+    });
+  }
   function shape(tag, attrs, id, name) {
     const node = element(tag, {
-      ...attrs,
       stroke: '#52616b',
       'stroke-width': 4,
       'stroke-linejoin': 'round',
       fill: id ? book.pages[pageId].fills[id] || '#ffffff' : 'none',
+      ...attrs,
     });
-    if (id) {
-      node.dataset.region = id;
-      node.setAttribute('tabindex', '0');
-      node.setAttribute('role', 'button');
-      node.setAttribute('aria-label', name);
-      node.addEventListener('click', () => fill(id));
-      node.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          fill(id);
-        }
-      });
-    }
+    if (id) bindRegion(node, id, name);
     svg.append(node);
+  }
+  function detail(tag, attrs) {
+    const node = element(tag, {
+      stroke: '#52616b',
+      'stroke-width': 4,
+      'stroke-linejoin': 'round',
+      fill: 'none',
+      ...attrs,
+    });
+    (detailsLayer || svg).append(node);
+  }
+  function eye(cx, cy, r) {
+    detail('circle', { cx, cy, r, fill: '#52616b', stroke: 'none' });
+    detail('circle', {
+      cx: cx - r * 0.3,
+      cy: cy - r * 0.3,
+      r: Math.max(2, r * 0.34),
+      fill: '#ffffff',
+      stroke: 'none',
+    });
   }
   function fill(id) {
     if (tool === 'brush') return;
@@ -72,12 +102,34 @@
         p.fills[id] = tool === 'erase' ? '#ffffff' : color;
       })
     ) {
-      svg.querySelector(`[data-region="${id}"]`).setAttribute('fill', book.pages[pageId].fills[id]);
+      const target = svg.querySelector(`[data-region="${id}"]`);
+      if (target) {
+        target.setAttribute('fill', book.pages[pageId].fills[id]);
+        target.classList.remove('just-filled');
+        void target.getBoundingClientRect();
+        target.classList.add('just-filled');
+      }
+      if (tool === 'erase') {
+        playSound('return');
+      } else {
+        const filledCount = Object.values(book.pages[pageId].fills).filter(
+          (v) => v && v.toLowerCase() !== '#ffffff',
+        ).length;
+        playSound('pop', filledCount);
+      }
       save();
+      updatePageBadges();
     }
   }
   function render() {
-    svg.replaceChildren(element('rect', { width: 720, height: 520, fill: '#ffffff' }));
+    const bgRect = element('rect', {
+      width: 720,
+      height: 520,
+      fill: bgLabels[pageId] ? book.pages[pageId].fills.bg || '#ffffff' : '#ffffff',
+    });
+    if (bgLabels[pageId]) bindRegion(bgRect, 'bg', bgLabels[pageId]);
+    svg.replaceChildren(bgRect);
+    detailsLayer = element('g', { id: 'details', 'pointer-events': 'none' });
     if (pageId === 'garden') {
       shape(
         'path',
@@ -111,7 +163,7 @@
           );
         }
         shape('circle', { cx: x, cy: y, r: 30 }, `${prefix}-center`, '花心');
-        shape('path', { d: `M${x - 12} ${y + 6} Q${x} ${y + 20} ${x + 12} ${y + 6}` });
+        detail('path', { d: `M${x - 12} ${y + 6} Q${x} ${y + 20} ${x + 12} ${y + 6}` });
       }
     } else if (pageId === 'cat') {
       shape('ellipse', { cx: 360, cy: 454, rx: 215, ry: 35 }, 'rug', '小地毯');
@@ -134,19 +186,23 @@
       shape('path', { d: 'M455 116 L444 185 L409 155 Z' }, 'ear-right', '右耳朵');
       shape('ellipse', { cx: 319, cy: 432, rx: 40, ry: 24 }, 'paw-left', '左爪爪');
       shape('ellipse', { cx: 399, cy: 432, rx: 40, ry: 24 }, 'paw-right', '右爪爪');
-      shape('path', {
+      detail('path', {
         d: 'M300 235 Q314 212 328 235 M387 235 Q401 212 415 235 M345 259 L367 259 L356 270Z M356 270 Q339 289 327 271 M356 270 Q373 289 386 271 M287 255 L219 242 M287 270 L215 277 M426 255 L492 242 M426 270 L495 277',
       });
       shape('circle', { cx: 159, cy: 389, r: 37 }, 'ball', '毛线球');
-      shape('path', { d: 'M139 358 Q187 383 151 425 M124 386 Q160 366 190 398' });
+      detail('path', { d: 'M139 358 Q187 383 151 425 M124 386 Q160 366 190 398' });
     } else if (pageId === 'rocket') {
-      shape('circle', { cx: 140, cy: 140, r: 59 }, 'planet', '小行星');
       shape(
         'ellipse',
         { cx: 140, cy: 140, rx: 91, ry: 21, transform: 'rotate(-25 140 140)' },
         'ring',
         '行星光环',
       );
+      shape('circle', { cx: 140, cy: 140, r: 59 }, 'planet', '小行星');
+      detail('path', {
+        d: 'M86 165 Q148 164 194 115',
+        'stroke-linecap': 'round',
+      });
       shape('path', { d: 'M310 353 Q293 430 359 485 Q423 430 407 353Z' }, 'flame', '火箭火焰');
       shape('path', { d: 'M308 269 Q235 298 241 389 L313 358Z' }, 'fin-left', '左翅膀');
       shape('path', { d: 'M410 269 Q482 298 477 389 L407 358Z' }, 'fin-right', '右翅膀');
@@ -205,8 +261,8 @@
           id,
           '恐龙背上的小尖角',
         );
-      shape('circle', { cx: 576, cy: 187, r: 7 });
-      shape('path', { d: 'M555 225 Q583 243 608 219' });
+      eye(576, 187, 8);
+      detail('path', { d: 'M555 225 Q583 243 608 219', 'stroke-linecap': 'round' });
       shape('circle', { cx: 114, cy: 100, r: 43 }, 'dinosaur-sun', '太阳');
     } else if (pageId === 'ocean') {
       shape(
@@ -222,8 +278,8 @@
       shape('path', { d: 'M333 173 Q378 100 421 185Z' }, 'fish-fin-top', '大鱼上面的鱼鳍');
       shape('path', { d: 'M341 328 Q385 382 418 318Z' }, 'fish-fin-bottom', '大鱼下面的鱼鳍');
       shape('path', { d: 'M420 246 Q481 203 493 257 Q453 286 420 275Z' }, 'fish-face', '大鱼脸蛋');
-      shape('circle', { cx: 457, cy: 240, r: 8 });
-      shape('path', { d: 'M468 274 Q488 286 503 269' });
+      eye(457, 240, 9);
+      detail('path', { d: 'M468 274 Q488 286 503 269', 'stroke-linecap': 'round' });
       for (const [x, y, r, id] of [
         [552, 185, 24, 'bubble-one'],
         [596, 125, 15, 'bubble-two'],
@@ -238,8 +294,32 @@
         '右边海草',
       );
       shape('path', { d: 'M493 454 Q523 391 553 454Z' }, 'shell', '小贝壳');
-      shape('path', { d: 'M507 441 L523 405 L539 442 M523 405 L523 454' });
+      detail('path', { d: 'M507 441 L523 405 L539 442 M523 405 L523 454' });
     } else if (pageId === 'castle') {
+      shape(
+        'path',
+        {
+          d: 'M62 430 A298 298 0 0 1 658 430 L626 430 A266 266 0 0 0 94 430 Z',
+        },
+        'castle-rainbow-1',
+        '彩虹外圈',
+      );
+      shape(
+        'path',
+        {
+          d: 'M94 430 A266 266 0 0 1 626 430 L594 430 A234 234 0 0 0 126 430 Z',
+        },
+        'castle-rainbow-2',
+        '彩虹中圈',
+      );
+      shape(
+        'path',
+        {
+          d: 'M126 430 A234 234 0 0 1 594 430 L562 430 A202 202 0 0 0 158 430 Z',
+        },
+        'castle-rainbow-3',
+        '彩虹内圈',
+      );
       shape(
         'path',
         { d: 'M34 441 Q182 389 337 435 Q527 380 686 440 L686 497 L34 497Z' },
@@ -275,9 +355,13 @@
       );
       shape('circle', { cx: 611, cy: 91, r: 40 }, 'castle-sun', '太阳');
     }
-    const strokes = element('g', { id: 'strokes', 'pointer-events': 'none' });
+    const strokes = element('g', {
+      id: 'strokes',
+      'pointer-events': 'none',
+      ...(bgLabels[pageId] ? { 'stroke-opacity': '0.88' } : {}),
+    });
     for (const stroke of book.pages[pageId].strokes) strokes.append(strokeNode(stroke));
-    svg.append(strokes);
+    svg.append(strokes, detailsLayer);
     updateButtons();
   }
   function strokeNode(s) {
@@ -294,8 +378,23 @@
     document.querySelector('#undo').disabled = !book.histories[pageId].length;
     document.querySelector('#redo').disabled = !book.futures[pageId].length;
   }
+  function hasArtwork(id) {
+    const p = book.pages[id];
+    if (!p) return false;
+    return (
+      p.strokes.length > 0 ||
+      Object.values(p.fills).some((hex) => hex && hex.toLowerCase() !== '#ffffff')
+    );
+  }
+  function updatePageBadges() {
+    document.querySelectorAll('#pages button').forEach((btn, idx) => {
+      const id = pages[idx]?.[0];
+      btn.classList.toggle('has-art', Boolean(id && hasArtwork(id)));
+    });
+  }
   function save() {
     updateButtons();
+    updatePageBadges();
     try {
       localStorage.setItem('pcg-coloring-v1', JSON.stringify(book.pages));
       status.textContent = '✓ 已自动保存';
@@ -332,6 +431,7 @@
     if (tool === 'erase' && e.target.parentNode?.id === 'strokes') {
       const index = Array.from(e.target.parentNode.children).indexOf(e.target);
       book.change(pageId, (p) => p.strokes.splice(index, 1));
+      playSound('return');
       render();
       selectTool(tool);
       save();
@@ -379,6 +479,7 @@
     button.addEventListener('click', () => {
       finish();
       pageId = id;
+      playSound('bell');
       document
         .querySelectorAll('#pages button')
         .forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
@@ -388,13 +489,14 @@
     });
     document.querySelector('#pages').append(button);
   }
-  for (const [name, hex] of colors) {
+  colors.forEach(([name, hex], idx) => {
     const button = document.createElement('button');
     button.style.setProperty('--color', hex);
     button.setAttribute('aria-label', name);
     button.setAttribute('aria-pressed', String(hex === color));
     button.addEventListener('click', () => {
       color = hex;
+      playSound('note', idx);
       document
         .querySelectorAll('#colors button')
         .forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
@@ -402,7 +504,7 @@
       if (tool === 'erase') selectTool(pageId === 'blank' ? 'brush' : 'fill');
     });
     document.querySelector('#colors').append(button);
-  }
+  });
   document
     .querySelectorAll('[data-tool]')
     .forEach((b) => b.addEventListener('click', () => selectTool(b.dataset.tool)));
@@ -410,6 +512,7 @@
     document.querySelector(`#${action}`).addEventListener('click', () => {
       finish();
       book[action](pageId);
+      playSound(action === 'undo' ? 'return' : 'buy');
       render();
       selectTool(tool);
       save();
@@ -425,12 +528,13 @@
         p.fills = {};
         p.strokes = [];
       });
+      playSound('splash');
       render();
       selectTool(tool);
       save();
     }
   });
-  document.querySelector('#download').addEventListener('click', () => {
+  function exportPng() {
     finish();
     const copy = svg.cloneNode(true);
     copy.setAttribute('width', '1440');
@@ -446,6 +550,7 @@
         link.download = `小小画室-${pages.find((p) => p[0] === pageId)[2]}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
+        playSound('ding');
         status.textContent = '图片已生成，请在下载中查看';
       } catch {
         status.textContent = '图片没有保存成功，请再试一次';
@@ -455,7 +560,48 @@
       status.textContent = '图片没有生成成功，请再试一次';
     };
     picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(copy.outerHTML)}`;
+  }
+  document.querySelector('#download').addEventListener('click', exportPng);
+  const showcaseDialog = document.querySelector('#showcase-dialog');
+  const showcaseFrame = document.querySelector('#showcase-frame');
+  const showcaseCaption = document.querySelector('#showcase-caption');
+  const SHOWCASE_LINES = {
+    garden: '小花和太阳在风里轻轻摇摆，好美的花园！',
+    cat: '小猫咪开心得摇起了尾巴，喵呜～',
+    rocket: '小火箭点亮引擎，准备飞向闪闪星空啦！',
+    dinosaur: '小恐龙开心地迈着大步散步呢！',
+    ocean: '大鱼摆动尾巴，吐出圆圆的小泡泡！',
+    castle: '彩虹挂在城堡上空，像童话故事一样美！',
+    blank: '这幅独一无二的画装满了你的奇思妙想！',
+  };
+  document.querySelector('#showcase').addEventListener('click', () => {
+    finish();
+    const clone = svg.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.classList.add('alive-art', `alive-${pageId}`);
+    showcaseFrame.replaceChildren(clone);
+    showcaseCaption.textContent = SHOWCASE_LINES[pageId] || SHOWCASE_LINES.blank;
+    showcaseDialog.showModal();
+    playSound('victory');
+    showConfetti(document.body, 36);
   });
+  document.querySelector('#showcase-save').addEventListener('click', exportPng);
+  const sfxBtn = document.querySelector('#sfx');
+  if (sfxBtn) {
+    const syncSfx = () => {
+      const on = isSoundEnabled();
+      sfxBtn.setAttribute('aria-pressed', String(on));
+      sfxBtn.textContent = on ? '🔊' : '🔇';
+    };
+    syncSfx();
+    sfxBtn.addEventListener('click', () => {
+      const next = !isSoundEnabled();
+      setSoundEnabled(next);
+      syncSfx();
+      if (next) playSound('note', 7);
+    });
+  }
   render();
+  updatePageBadges();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
 })();

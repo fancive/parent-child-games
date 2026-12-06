@@ -360,3 +360,142 @@ body {
     flex-wrap: wrap;
   }
 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#colors button {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease;
+}
+
+#colors button[aria-pressed='true'] {
+  transform: translateY(-5px) scale(1.07);
+}
+
+#pages button.has-art::after {
+  content: '★';
+  margin-left: auto;
+  color: #f0a830;
+  font-size: 13px;
+}
+
+[data-region].just-filled {
+  animation: regionPop 0.28s ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes regionPop {
+  0% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.showcase-dialog {
+  width: min(560px, calc(100% - 24px));
+  text-align: center;
+  background: #fffdf7;
+}
+
+.showcase-frame {
+  margin: 14px auto;
+  padding: 12px;
+  border-radius: 18px;
+  border: 8px solid #e0b87d;
+  background: #ffffff;
+  box-shadow:
+    inset 0 0 0 2px #c89b5a,
+    0 8px 24px rgba(53, 75, 75, 0.18);
+  overflow: hidden;
+}
+
+.showcase-frame svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.showcase-caption {
+  font-size: 15px;
+  color: #52616b;
+  margin: 0 0 16px;
+}
+
+.alive-garden,
+.alive-castle {
+  animation: artSway 3.2s ease-in-out infinite;
+}
+
+.alive-rocket {
+  animation: artLiftoff 2.2s ease-in-out infinite;
+}
+
+.alive-ocean {
+  animation: artWave 2.8s ease-in-out infinite;
+}
+
+.alive-cat,
+.alive-dinosaur,
+.alive-blank {
+  animation: artBounce 2.4s ease-in-out infinite;
+}
+
+@keyframes artSway {
+  0%,
+  100% {
+    transform: rotate(-1.2deg) scale(1);
+  }
+  50% {
+    transform: rotate(1.2deg) scale(1.02);
+  }
+}
+
+@keyframes artLiftoff {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.02);
+  }
+}
+
+@keyframes artWave {
+  0%,
+  100% {
+    transform: translateX(-6px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateX(6px) rotate(0.8deg);
+  }
+}
+
+@keyframes artBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #colors button,
+  [data-region].just-filled,
+  .alive-art {
+    animation: none !important;
+    transition: none !important;
+  }
+}

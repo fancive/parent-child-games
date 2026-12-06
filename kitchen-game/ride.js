@@ -45,7 +45,8 @@ function startBikeRide() {
     const s = document.createElement('div');
     s.className = 'road-star';
     s.textContent = starEmojis[i % 3];
-    s.style.left = 20 + i * 15 + '%';
+    const initPct = 45 + i * 24;
+    s.style.left = initPct + '%';
     s.style.animationDelay = i * 0.15 + 's';
     s.addEventListener('click', () => {
       if (!s.classList.contains('collected')) {
@@ -54,7 +55,7 @@ function startBikeRide() {
       }
     });
     page.appendChild(s);
-    stars.push({ el: s, initPct: 20 + i * 15 });
+    stars.push({ el: s, initPct });
   }
 
   const vw = window.innerWidth;
@@ -65,7 +66,7 @@ function startBikeRide() {
 
   playSound('bell');
 
-  const duration = 5500;
+  const duration = 4200;
   const t0 = performance.now();
 
   (function tick(now) {
@@ -81,7 +82,7 @@ function startBikeRide() {
     markerEnd.style.left = vw * 2 - ease * vw * 1.8 + 'px';
 
     stars.forEach(({ el, initPct }) => {
-      el.style.left = `calc(${initPct}% - ${ease * vw * 2}px)`;
+      el.style.left = `calc(${initPct}% - ${ease * vw * 1.45}px)`;
     });
 
     if (p < 1) return requestAnimationFrame(tick);

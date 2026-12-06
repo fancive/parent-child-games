@@ -1,4 +1,4 @@
-const CACHE = 'pcg-v21-storybook-shell';
+const CACHE = 'pcg-v22-game-design-polish';
 const ASSETS = [
   './',
   './index.html',

@@ -19,6 +19,7 @@ function renderInventory() {
     const card = document.createElement('div');
     card.className =
       'toy-card' + (isOut ? ' out-of-stock' : '') + (isHighlight ? ' highlight' : '');
+    card.dataset.toyId = String(toy.id);
     const maxDots = Math.min(toy.maxStock, 8);
     const dotsFrag = document.createDocumentFragment();
     for (let i = 0; i < maxDots; i++) {
@@ -54,12 +55,31 @@ function renderInventory() {
   grid.appendChild(gridFrag);
   mobile.innerHTML = '';
   mobile.appendChild(mobileFrag);
+
+  const highlightedCard = grid.querySelector && grid.querySelector('.toy-card.highlight');
+  if (highlightedCard && typeof highlightedCard.scrollIntoView === 'function') {
+    highlightedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+  const highlightedChip =
+    mobile.querySelector && mobile.querySelector('.mobile-toy-chip.highlight');
+  if (highlightedChip && typeof highlightedChip.scrollIntoView === 'function') {
+    highlightedChip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
 }
 
 function renderHeader() {
   document.getElementById('hdr-money').textContent = state.totalEarnings;
   document.getElementById('hdr-customers').textContent = state.customersServed;
   document.getElementById('hdr-day').textContent = `第${state.dayNumber}天`;
+  const decorEl = document.getElementById('store-decors');
+  if (decorEl && Array.isArray(state.decors)) {
+    decorEl.textContent = state.decors
+      .map((id) => {
+        const d = SHOP_DECORS.find((x) => x.id === id);
+        return d ? d.emoji : '';
+      })
+      .join('');
+  }
 }
 
 function addChatMessage(from, text, extra = '') {

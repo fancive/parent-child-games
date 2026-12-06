@@ -13,10 +13,65 @@
   }
   const game = new Adventure(saved);
   const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-  let voice =
-    canSpeak && (typeof window.isSoundEnabled === 'function' ? window.isSoundEnabled() : true);
+  let voice = false;
   let lastStage = 0;
   let counted = 0;
+  let countClicks = 0;
+  const STAGE_VISUALS = [
+    { icon: '🥕', tenBadge: '10', item: '胡萝卜', unit: '根' },
+    { icon: '🍓', tenBadge: '10', item: '草莓', unit: '颗' },
+    { icon: '🌟', tenBadge: '10', item: '星星', unit: '颗' },
+    { icon: '🧱', tenBadge: '10', item: '彩虹积木', unit: '块' },
+    { icon: '🌰', tenBadge: '🧺10', item: '松果', unit: '颗' },
+    { icon: '🍄', tenBadge: '🧺10', item: '小蘑菇', unit: '朵' },
+    { icon: '☁️', tenBadge: '🏰10', item: '小云朵', unit: '朵' },
+    { icon: '🪐', tenBadge: '🚀10', item: '小星球', unit: '颗' },
+    { icon: '🌻', tenBadge: '🍯10', item: '花朵', unit: '朵' },
+    { icon: '🌙', tenBadge: '✨10', item: '月光石', unit: '颗' },
+    { icon: '💎', tenBadge: '⛏️10', item: '宝石', unit: '颗' },
+    { icon: '☀️', tenBadge: '⛺10', item: '阳光果', unit: '颗' },
+  ];
+
+  function buildRabbitSvg(mood = 'curious') {
+    const eyes =
+      mood === 'cheer'
+        ? '<path d="M35 58 Q41 51 47 58 M63 58 Q69 51 75 58" stroke="#3c332d" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+        : mood === 'encourage'
+          ? '<circle cx="41" cy="56" r="4" fill="#3c332d"/><circle cx="69" cy="56" r="4" fill="#3c332d"/><path d="M35 49 L46 51 M75 49 L64 51" stroke="#6f5f53" stroke-width="2.4" stroke-linecap="round"/>'
+          : '<circle cx="41" cy="56" r="4.5" fill="#3c332d"/><circle cx="69" cy="56" r="4.5" fill="#3c332d"/><circle cx="39.5" cy="54.2" r="1.7" fill="#fff"/><circle cx="67.5" cy="54.2" r="1.7" fill="#fff"/>';
+    const mouth =
+      mood === 'cheer'
+        ? '<path d="M47 68 Q55 78 63 68" stroke="#c86b58" stroke-width="3" fill="#f7b2a6" stroke-linecap="round"/>'
+        : mood === 'counting'
+          ? '<circle cx="55" cy="70" r="3.6" fill="#e88c7d"/>'
+          : '<path d="M49 69 Q55 74 61 69" stroke="#6f5f53" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    const paw =
+      mood === 'cheer'
+        ? '<ellipse cx="89" cy="63" rx="8" ry="11" fill="#fffef9" stroke="#d8cfc2" stroke-width="2.5" transform="rotate(25 89 63)"/><text x="86" y="47" font-size="16">✨</text>'
+        : '';
+    return (
+      '<svg viewBox="0 0 110 100" xmlns="http://www.w3.org/2000/svg">' +
+      '<ellipse cx="38" cy="24" rx="10" ry="22" fill="#fffef9" stroke="#d8cfc2" stroke-width="2.5" transform="rotate(-10 38 24)"/>' +
+      '<ellipse cx="38" cy="25" rx="5" ry="14" fill="#f7c4cf" transform="rotate(-10 38 25)"/>' +
+      '<ellipse cx="72" cy="24" rx="10" ry="22" fill="#fffef9" stroke="#d8cfc2" stroke-width="2.5" transform="rotate(10 72 24)"/>' +
+      '<ellipse cx="72" cy="25" rx="5" ry="14" fill="#f7c4cf" transform="rotate(10 72 25)"/>' +
+      '<ellipse cx="55" cy="62" rx="31" ry="27" fill="#fffef9" stroke="#d8cfc2" stroke-width="2.5"/>' +
+      '<ellipse cx="32" cy="65" rx="6" ry="3.8" fill="#f6b3c2" opacity="0.7"/>' +
+      '<ellipse cx="78" cy="65" rx="6" ry="3.8" fill="#f6b3c2" opacity="0.7"/>' +
+      eyes +
+      '<ellipse cx="55" cy="63" rx="3.4" ry="2.4" fill="#e6919c"/>' +
+      mouth +
+      paw +
+      '</svg>'
+    );
+  }
+
+  function setRabbitMood(mood) {
+    const el = $('rabbit-buddy');
+    if (!el) return;
+    el.className = `rabbit-buddy mood-${mood}`;
+    el.innerHTML = buildRabbitSvg(mood);
+  }
   function persist() {
     try {
       localStorage.setItem(SAVE_KEY, game.serialize());
@@ -95,11 +150,17 @@
       game.progress.completed === LEVELS.length
         ? `${collected} ${LEVELS.length} 枚徽章集齐啦！也可以再去玩一遍。`
         : `🧺 野餐徽章 ${game.progress.completed} / ${LEVELS.length}${collected ? ` · ${collected}` : ''}`;
+    const mapRabbit = document.querySelector('.scenery.rabbit');
+    if (mapRabbit) {
+      const ratio = Math.min(game.progress.completed, LEVELS.length - 1) / (LEVELS.length - 1);
+      mapRabbit.style.left = `${Math.round(12 + ratio * 70)}%`;
+    }
     screen('map', focus ? 'map-title' : null);
   }
   function makePile(amount, title, options) {
     const {
       icon,
+      tenBadge = '10',
       given = false,
       tenFrames = false,
       independent = false,
@@ -126,10 +187,10 @@
     function makeToken(value, index) {
       const token = document.createElement(given ? 'span' : 'button');
       token.className = `token${grouped ? (value === 10 ? ' ten-token' : ' one-token') : ''}`;
-      token.textContent = value === 10 ? '10' : icon;
+      token.textContent = value === 10 ? tenBadge : icon;
       const tokenLabel =
         value === 10
-          ? `一组10块${item}，${title}，第 ${index + 1} 组`
+          ? `一组10${unit}${item}，${title}，第 ${index + 1} 组`
           : `${title}，第 ${index + 1} ${unit}${item}`;
       token.setAttribute(
         'aria-label',
@@ -141,16 +202,20 @@
           if (token.classList.contains('counted')) return;
           if (independent) pileCount += value;
           else counted += value;
+          countClicks += 1;
           token.classList.add('counted');
           token.setAttribute('aria-pressed', 'true');
           const badge = document.createElement('span');
           badge.className = 'count-badge';
           badge.textContent = independent ? pileCount : counted;
           token.appendChild(badge);
+          playSound('note', countClicks - 1);
+          setRabbitMood('counting');
+          if ($('recount')) $('recount').hidden = false;
           $('count-help').textContent = independent
             ? `${title}，数到 ${pileCount} ${unit}啦！每个托盘分开数。`
             : grouped
-              ? `数到 ${counted} 块啦！十位一组数 10，个位一块数 1。`
+              ? `数到 ${counted} ${unit}啦！十位一组数 10，个位一个数 1。`
               : `数到 ${counted} 啦！每个物品只数一次。`;
           speak(String(independent ? pileCount : counted));
         });
@@ -161,8 +226,8 @@
       const tens = Math.floor(amount / 10);
       const ones = amount % 10;
       [
-        [tens, 10, '十位 · 每组 10 块', 'block-tens'],
-        [ones, 1, '个位 · 每块 1', 'block-ones'],
+        [tens, 10, `十位 · 每组 10 ${unit}`, 'block-tens'],
+        [ones, 1, `个位 · 每个 1 ${unit}`, 'block-ones'],
       ].forEach(([quantity, value, caption, className]) => {
         if (!quantity) return;
         const section = document.createElement('div');
@@ -190,6 +255,108 @@
     }
     return pile;
   }
+
+  function makeHandsOnSubtraction(q, options, alreadySent = false) {
+    const { icon, tenFrames = false, item, unit } = options;
+    let sent = alreadySent ? q.b : 0;
+    const wrap = document.createElement('div');
+    wrap.className = 'pile hands-on-sub';
+    const top = document.createElement('div');
+    top.className = 'sub-bar';
+    const label = document.createElement('p');
+    label.className = 'pile-label';
+    const sendBtn = document.createElement('button');
+    sendBtn.type = 'button';
+    sendBtn.className = 'quiet send-btn';
+    top.append(label, sendBtn);
+    const tokens = document.createElement('div');
+    tokens.className = tenFrames ? 'ten-groups' : 'tokens';
+    wrap.append(top, tokens);
+
+    const tokenButtons = [];
+    function updateStatus() {
+      const leftToSend = q.b - sent;
+      if (leftToSend > 0) {
+        label.textContent = `原来有 ${q.a} ${unit}${item} · 还要送走 ${leftToSend} ${unit}`;
+        sendBtn.hidden = false;
+        sendBtn.textContent = `🧺 帮我送走 ${leftToSend} ${unit}`;
+      } else {
+        label.textContent =
+          q.answer === 0
+            ? '全都送走啦！一个也没留下，就是 0'
+            : `已送走 ${q.b} ${unit}，点亮剩下的数一数吧！`;
+        sendBtn.hidden = true;
+      }
+    }
+
+    function sendOne(btn) {
+      if (btn.classList.contains('sent-away') || sent >= q.b) return;
+      sent += 1;
+      btn.classList.add('sent-away');
+      btn.disabled = true;
+      btn.setAttribute('aria-label', `已送给朋友的${item}`);
+      playSound('plop');
+      setRabbitMood('counting');
+      if ($('recount')) $('recount').hidden = false;
+      updateStatus();
+      if (sent === q.b) {
+        $('count-help').textContent =
+          q.answer === 0
+            ? '全都送走啦！一个也没留下，就是 0。'
+            : `送走 ${q.b} ${unit}啦！现在点一点剩下的${item}数一数。`;
+      }
+    }
+
+    sendBtn.addEventListener('click', () => {
+      for (const btn of tokenButtons) {
+        if (sent >= q.b) break;
+        if (!btn.classList.contains('sent-away')) sendOne(btn);
+      }
+    });
+
+    let groupEl = tokens;
+    for (let i = 0; i < q.a; i++) {
+      if (tenFrames && i % 10 === 0) {
+        groupEl = document.createElement('div');
+        groupEl.className = 'ten-group';
+        tokens.appendChild(groupEl);
+      }
+      const btn = document.createElement('button');
+      btn.className = 'token';
+      btn.textContent = icon;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', `第 ${i + 1} ${unit}${item}`);
+      if (alreadySent && i < q.b) {
+        btn.classList.add('sent-away');
+        btn.disabled = true;
+      }
+      btn.addEventListener('click', () => {
+        if (btn.classList.contains('sent-away')) return;
+        if (sent < q.b) {
+          sendOne(btn);
+          return;
+        }
+        if (btn.classList.contains('counted')) return;
+        counted += 1;
+        countClicks += 1;
+        btn.classList.add('counted');
+        btn.setAttribute('aria-pressed', 'true');
+        const badge = document.createElement('span');
+        badge.className = 'count-badge';
+        badge.textContent = counted;
+        btn.appendChild(badge);
+        playSound('note', countClicks - 1);
+        setRabbitMood('counting');
+        if ($('recount')) $('recount').hidden = false;
+        $('count-help').textContent = `剩下的数到 ${counted} ${unit}啦！`;
+        speak(String(counted));
+      });
+      tokenButtons.push(btn);
+      groupEl.appendChild(btn);
+    }
+    updateStatus();
+    return wrap;
+  }
   function missingEquation(q, solved = false, spoken = false) {
     const blank = spoken ? '方框' : '□';
     const a = q.unknown === 'a' && !solved ? blank : q.a;
@@ -216,15 +383,16 @@
     pile.append(label, number);
     return pile;
   }
-  function renderMissingObjects(q, level) {
+  function renderMissingObjects(q, level, visual) {
     const knownPile = (amount, title) =>
-      makePile(amount, `${title} · ${amount} 块`, {
-        icon: '🟨',
+      makePile(amount, `${title} · ${amount} ${visual.unit}`, {
+        icon: visual.icon,
+        tenBadge: visual.tenBadge,
         tenFrames: level.max === 20,
         grouped: level.max > 20,
         independent: true,
-        item: '积木',
-        unit: '块',
+        item: visual.item,
+        unit: visual.unit,
       });
     const diagram = document.createElement('div');
     diagram.className = 'part-whole';
@@ -266,8 +434,18 @@
       return;
     }
     counted = 0;
+    countClicks = 0;
+    if ($('recount')) $('recount').hidden = true;
     const q = game.question;
     const level = LEVELS[r.stage];
+    const visual = STAGE_VISUALS[r.stage] || {
+      icon: level.icon,
+      tenBadge: '10',
+      item: level.item,
+      unit: '个',
+    };
+    $('play').dataset.tier = String(Math.floor(r.stage / 2));
+    setRabbitMood(r.solved ? 'cheer' : 'curious');
     $('stage-name').textContent =
       `${level.icon} 第 ${r.stage + 1} 关 · ${level.name} · ${level.max} 以内`;
     $('progress-label').textContent = `${r.index + 1} / ${LENGTH}`;
@@ -281,22 +459,23 @@
     const advanced = level.max > 10;
     const grouped = level.max > 20;
     const addition = level.kind === 'addition' || q.operation === '+';
-    const unit = grouped ? '块' : advanced ? '颗' : addition ? '根' : '颗';
-    const item = level.item;
+    const unit = visual.unit;
+    const item = visual.item;
     const pileOptions = {
-      icon: grouped ? '🟨' : level.icon,
+      icon: visual.icon,
+      tenBadge: visual.tenBadge,
       tenFrames: advanced && !grouped,
       grouped,
       item,
       unit,
     };
     $('story').textContent = missing
-      ? '一个数字藏起来了，算式两边要一样多。'
+      ? `小兔在${level.name}藏起了一个数字，算式两边要一样多。`
       : addition
         ? grouped
-          ? `有 ${q.a} 块积木，又放入 ${q.b} 块。`
+          ? `小兔收集了 ${q.a} ${unit}${item}，又找到 ${q.b} ${unit}。`
           : `${advanced ? '亮了' : '摘了'} ${q.a} ${unit}${item}，又${advanced ? '亮了' : '摘了'} ${q.b} ${unit}。`
-        : `有 ${q.a} ${unit}${item}，送给朋友 ${q.b} ${unit}。`;
+        : `有 ${q.a} ${unit}${item}，要送给朋友 ${q.b} ${unit}。`;
     $('question-title').textContent = missing
       ? '方框里应该填几？'
       : addition
@@ -314,7 +493,7 @@
     $('objects').classList.toggle('missing', missing);
     $('objects').classList.toggle('grouped', grouped);
     if (missing) {
-      renderMissingObjects(q, level);
+      renderMissingObjects(q, level, visual);
     } else if (addition) {
       const plus = document.createElement('span');
       plus.className = 'operator';
@@ -323,8 +502,10 @@
       $('objects').append(
         makePile(q.a, grouped ? '原来有的' : advanced ? '先亮起的' : '先摘的', pileOptions),
         plus,
-        makePile(q.b, grouped ? '又放入的' : advanced ? '又亮起的' : '又摘的', pileOptions),
+        makePile(q.b, grouped ? '又找到的' : advanced ? '又亮起的' : '又摘的', pileOptions),
       );
+    } else if (!grouped) {
+      $('objects').append(makeHandsOnSubtraction(q, pileOptions, r.solved));
     } else {
       $('objects').append(
         makePile(q.b, '送给朋友的', { ...pileOptions, given: true }),
@@ -333,24 +514,18 @@
     }
     $('count-help').textContent = missing
       ? grouped
-        ? '十位每组 10 块，个位每块 1。每个托盘分开数，问号表示藏起来的数量。'
-        : '点一点已知的积木，每组分开数。问号只表示藏起来的一部分。'
+        ? `十位每组 10 ${unit}，个位每个 1。每个托盘分开数，问号表示藏起来的数量。`
+        : '点一点已知的物品，每组分开数。问号只表示藏起来的一部分。'
       : grouped
         ? addition
-          ? '十位每组 10 块，个位每块 1。点一点，把两个托盘合起来数。'
+          ? `十位每组 10 ${unit}，个位每个 1。点一点，把两个托盘合起来数。`
           : q.answer === 0
             ? '全都送走了，就是 0。'
-            : '十位每组 10 块，个位每块 1。只点留下的积木，送走的不用数。'
-        : advanced
-          ? addition
+            : `十位每组 10 ${unit}，个位每个 1。只点留下的${item}，送走的不用数。`
+        : !addition
+          ? `先点一点送走 ${q.b} ${unit}${item}，再数剩下的；也可以直接选答案！`
+          : advanced
             ? '每框最多 10 颗。先找出一组十，再加上剩下的。'
-            : q.answer === 0
-              ? '全都送走了，就是 0。'
-              : '每框最多 10 颗，只看留下的星星。'
-          : !addition
-            ? q.answer === 0
-              ? '一个也没留下，就是 0。'
-              : '点一点留下的草莓，送走的不用数。'
             : '点一点物品，一起数数。';
     $('feedback').textContent = '';
     $('next').hidden = true;
@@ -365,13 +540,18 @@
         const outcome = game.answer(value);
         if (outcome === 'ignored') return;
         if (outcome === 'retry') {
+          button.classList.remove('retry');
+          void button.offsetWidth;
           button.classList.add('retry');
+          playSound('gentleNo');
+          setRabbitMood('encourage');
           $('feedback').textContent = missing
             ? '再试试，把选的数放进方框，两边一样多吗？'
             : '再数一数就好啦，点一点物品来帮忙。';
           speak($('feedback').textContent);
         } else {
           persist();
+          playSound('sparkle');
           showCorrect();
         }
       });
@@ -383,6 +563,7 @@
   }
   function showCorrect(announce = true) {
     const q = game.question;
+    setRabbitMood('cheer');
     for (const button of $('answers').children) {
       button.disabled = true;
       button.classList.remove('retry');
@@ -432,7 +613,15 @@
       .join('');
     $('continue').textContent = all ? '再去冒险' : `去${LEVELS[game.progress.completed].name}`;
     screen('celebrate', 'reward-title');
+    playSound('victory');
+    showConfetti(document.body, 36);
     speak($('reward-title').textContent);
+  }
+  if ($('recount')) {
+    $('recount').addEventListener('click', () => {
+      playSound('return');
+      renderQuestion();
+    });
   }
   $('next').addEventListener('click', () => {
     if (!game.progress.round) return;
@@ -453,41 +642,46 @@
       renderQuestion();
     }
   });
+  const sfxBtn = $('sfx');
+  function syncSfxBtn() {
+    if (!sfxBtn) return;
+    const on = typeof isSoundEnabled === 'function' ? isSoundEnabled() : true;
+    sfxBtn.setAttribute('aria-pressed', String(on));
+    sfxBtn.textContent = on ? '🔊 音效开' : '🔇 音效关';
+  }
+  if (sfxBtn) {
+    syncSfxBtn();
+    sfxBtn.addEventListener('click', () => {
+      const next = typeof isSoundEnabled === 'function' ? !isSoundEnabled() : false;
+      if (typeof setSoundEnabled === 'function') setSoundEnabled(next);
+      syncSfxBtn();
+      if (next) playSound('ding');
+    });
+  }
   function syncVoiceButton() {
     $('voice').setAttribute('aria-pressed', String(voice));
-    $('voice').textContent = `声音：${voice ? '开' : '关'}`;
+    $('voice').textContent = `读题：${voice ? '开' : '关'}`;
   }
   $('voice').disabled = !canSpeak;
   $('read').disabled = !canSpeak;
   if (!canSpeak) {
-    $('voice').textContent = '声音不可用';
+    $('voice').textContent = '读题不可用';
     $('read').textContent = '可以看图数数';
   } else {
     syncVoiceButton();
   }
   $('voice').addEventListener('click', () => {
     voice = !voice;
-    if (typeof window.setSoundEnabled === 'function') {
-      window.setSoundEnabled(voice);
-    }
     syncVoiceButton();
     if (!voice) window.speechSynthesis.cancel();
     else speak('一起开始数字冒险吧。');
   });
-  window.addEventListener('pcg:soundchange', (event) => {
-    if (!canSpeak) return;
-    if (event && event.detail && typeof event.detail.enabled === 'boolean') {
-      voice = event.detail.enabled;
-      syncVoiceButton();
-      if (!voice) window.speechSynthesis.cancel();
-    }
+  window.addEventListener('pcg:soundchange', () => {
+    syncSfxBtn();
   });
   window.addEventListener('storage', (event) => {
-    if (!canSpeak) return;
     if (!event || event.key === 'pcg_sound_enabled') {
-      voice = typeof window.isSoundEnabled === 'function' ? window.isSoundEnabled() : true;
-      syncVoiceButton();
-      if (!voice) window.speechSynthesis.cancel();
+      syncSfxBtn();
     }
   });
   $('read').addEventListener('click', () => speak(questionSpeech(), true));

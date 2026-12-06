@@ -47,7 +47,7 @@ const CUSTOMERS = [
   { emoji: '🐮', name: '小牛哞哞', personality: 'gentle' },
   { emoji: '🐷', name: '小猪噜噜', personality: 'hesitant' },
   { emoji: '🐑', name: '小羊咩咩', personality: 'shy' },
-  { emoji: '🦉', name: '猫头鹰圆圆', personality: 'clever' },
+  { emoji: '🦉', name: '猫头鹰咕咕', personality: 'clever' },
 ];
 
 const BUDGET_RANGES = {
@@ -105,4 +105,54 @@ const COUNTER_RESPONSE = [
   (n) => `嗯...那我最多能给${n}元了！`,
   (n) => `我再翻翻口袋...最多${n}元！`,
   (n) => `${n}元行不行？这是我全部的钱了！`,
+];
+
+const PERSONALITY_LINES = {
+  rich: {
+    badge: '✨ 豪气大顾客',
+    greet: '哇，这家玩具店好漂亮！我要挑最棒的！',
+    bargain: (n) => `嗯～我先出${n}元试试看，可以吗？`,
+  },
+  generous: {
+    badge: '🌟 爽快小伙伴',
+    greet: '小熊店长你好呀！今天来买心爱的玩具！',
+    bargain: (n) => `身上刚好带了${n}元，便宜一点行不行呀？`,
+  },
+  gentle: {
+    badge: '🌸 温柔小顾客',
+    greet: '你好呀小熊，慢慢看没关系吧～',
+    bargain: (n) => `不好意思呀，我先出${n}元可以吗？`,
+  },
+  clever: {
+    badge: '💡 聪明小行家',
+    greet: '嘿嘿，我可是最会挑玩具的哦！',
+    bargain: (n) => `我看${n}元最划算啦，给个友情价吧！`,
+  },
+  hesitant: {
+    badge: '🤔 纠结小可爱',
+    greet: '嗯…这个也好喜欢，那个也好想要…',
+    bargain: (n) => `唔…${n}元的话我就立刻买下！`,
+  },
+  shy: {
+    badge: '🌷 害羞小客人',
+    greet: '那个…你好…我想买个小玩具…',
+    bargain: (n) => `弱弱问一下…${n}元够不够呀…`,
+  },
+  shrewd: {
+    badge: '🦊 砍价小能手',
+    greet: '老板你好！老熟人啦，等会儿给点优惠哦！',
+    bargain: (n) => `老板别太贵嘛，${n}元交个朋友！`,
+  },
+  thrifty: {
+    badge: '🪙 省钱小达人',
+    greet: '我攒了好久零花钱，今天来精打细算！',
+    bargain: (n) => `我的小猪存钱罐先出${n}元行吗？`,
+  },
+};
+
+const SHOP_DECORS = [
+  { id: 'flags', emoji: '🎏', name: '节日彩旗', price: 30 },
+  { id: 'balloons', emoji: '🎈', name: '彩虹气球', price: 50 },
+  { id: 'cat', emoji: '🐱', name: '招财小猫', price: 80 },
+  { id: 'crown', emoji: '👑', name: '金牌店长帽', price: 120 },
 ];

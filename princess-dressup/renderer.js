@@ -43,14 +43,23 @@ function findItem(cat, id) {
 }
 
 // Assemble the full doll SVG for a given outfit, back-to-front.
-function buildDollSvg(outfit) {
+function buildDollSvg(outfit, extraAcc = []) {
   const hair = findItem('hair', outfit.hair);
   const hairAcc = findItem('hairAcc', outfit.hairAcc);
   const dress = findItem('dress', outfit.dress);
   const shoes = findItem('shoes', outfit.shoes);
-  const acc = findItem('acc', outfit.acc);
-  const wingsBack = acc && acc.layer === 'wingsBack' ? acc.svg : '';
-  const accFront = acc && acc.layer === 'accFront' ? acc.svg : '';
+  const accIds = Array.from(
+    new Set([outfit.acc, ...(Array.isArray(extraAcc) ? extraAcc : [])].filter(Boolean)),
+  );
+  const accItems = accIds.map((id) => findItem('acc', id)).filter(Boolean);
+  const wingsBack = accItems
+    .filter((item) => item.layer === 'wingsBack')
+    .map((item) => item.svg)
+    .join('');
+  const accFront = accItems
+    .filter((item) => item.layer === 'accFront')
+    .map((item) => item.svg)
+    .join('');
 
   return (
     '<svg class="doll-svg" viewBox="0 0 320 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="小公主">' +
@@ -80,9 +89,9 @@ function buildDollSvg(outfit) {
   );
 }
 
-function renderDoll(outfit) {
+function renderDoll(outfit, extraAcc = []) {
   const el = document.getElementById('doll');
-  if (el) el.innerHTML = buildDollSvg(outfit);
+  if (el) el.innerHTML = buildDollSvg(outfit, extraAcc);
 }
 
 // ---- Illustrated stage scenes -------------------------------------------
@@ -181,13 +190,14 @@ const STAGE_SCENES = {
     decor('d-float d-float-b', 'right:24%;bottom:-6%;font-size:26px', '🎈'),
 };
 
-function renderStageBg(bgId) {
-  const stage = document.getElementById('stage');
+function renderStageBg(bgId, stageId = 'stage', decorId = 'stage-decor') {
+  const stage = document.getElementById(stageId);
   if (!stage) return;
   const bg = findItem('bg', bgId);
   const cls = bg ? bg.cls : '';
-  stage.className = 'stage' + (cls ? ' ' + cls : '');
-  const decorBox = document.getElementById('stage-decor');
+  const baseClass = stageId === 'stage' ? 'stage' : 'celebrate-doll';
+  stage.className = baseClass + (cls ? ' ' + cls : '');
+  const decorBox = document.getElementById(decorId);
   if (decorBox && decorBox.dataset.scene !== cls) {
     decorBox.dataset.scene = cls;
     decorBox.innerHTML = STAGE_SCENES[cls] || '';
@@ -265,19 +275,25 @@ function buildNoneCell(cat, isSel) {
   return b;
 }
 
-function renderTray(activeCat, outfit) {
+function renderTray(activeCat, outfit, extraAcc = []) {
   const el = document.getElementById('tray');
   if (!el) return;
   const category = PRINCESS_CATEGORIES.find((c) => c.key === activeCat);
   if (!category) return;
 
   const selected = outfit[activeCat];
+  const wornAccSet =
+    activeCat === 'acc'
+      ? new Set([outfit.acc, ...(Array.isArray(extraAcc) ? extraAcc : [])].filter(Boolean))
+      : null;
   const frag = document.createDocumentFragment();
   if (category.optional) {
-    frag.appendChild(buildNoneCell(activeCat, selected === null));
+    const isNone = wornAccSet ? wornAccSet.size === 0 : selected === null;
+    frag.appendChild(buildNoneCell(activeCat, isNone));
   }
   for (const item of category.items) {
-    frag.appendChild(buildItemCell(activeCat, item, selected === item.id));
+    const isSel = wornAccSet ? wornAccSet.has(item.id) : selected === item.id;
+    frag.appendChild(buildItemCell(activeCat, item, isSel));
   }
   el.innerHTML = '';
   el.appendChild(frag);

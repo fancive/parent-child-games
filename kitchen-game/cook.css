@@ -654,3 +654,109 @@ body {
 .step-content > * {
   flex-shrink: 0;
 }
+
+.cooked-album {
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #e65100;
+  margin-bottom: 8px;
+}
+
+.rc-badge {
+  font-size: 0.78rem;
+  margin-left: 4px;
+}
+
+.garnish-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.garnish-btn {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.garnish-btn:disabled {
+  opacity: 0.45;
+  transform: scale(0.95);
+}
+
+.serve-btn {
+  padding: 10px 22px;
+  font-size: 0.95rem;
+}
+
+.plate-garnishes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.plate-garnish {
+  position: absolute;
+  font-size: 1.5rem;
+  animation: garnish-drop 0.35s var(--ease-bounce);
+}
+.plate-garnish.g-0 {
+  top: 14px;
+  left: 24px;
+}
+.plate-garnish.g-1 {
+  top: 16px;
+  right: 22px;
+}
+.plate-garnish.g-2 {
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@keyframes garnish-drop {
+  from {
+    transform: translateY(-24px) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.taster-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.taster-animal {
+  font-size: 2.6rem;
+  line-height: 1;
+  display: inline-block;
+}
+
+.taster-animal.eating {
+  animation: taster-chomp 0.5s ease-in-out 2;
+}
+
+@keyframes taster-chomp {
+  50% {
+    transform: scale(1.22) translateY(-6px);
+  }
+}
+
+.taster-bubble {
+  background: #fff;
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #5d4037;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  max-width: 210px;
+  text-align: left;
+}

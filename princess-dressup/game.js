@@ -7,12 +7,39 @@ const CHEER_MS = 720;
 const SPARKLE_MS = 900;
 const SPARKLE_COUNT = 8;
 const SPARKLE_GLYPHS = ['✦', '✨', '⭐', '💖', '✧'];
+const ALBUM_MAX = 8;
+const INVITATIONS = [
+  {
+    id: 'ice_ball',
+    text: '💌 冰雪舞会邀请函：试试穿上「冰雪蓝纱裙」再戴上「小皇冠」吧！',
+    check: (o) => o.dress === 'd_ice' && o.hairAcc === 'ha_crown',
+  },
+  {
+    id: 'garden_picnic',
+    text: '💌 花园野餐邀请函：去「阳光花园」戴上「小红花」或背上「蝴蝶翅膀」吧！',
+    check: (o, accs) =>
+      o.bg === 'bg_garden' && (o.hairAcc === 'ha_flower' || accs.includes('a_wings')),
+  },
+  {
+    id: 'star_party',
+    text: '💌 星空派对邀请函：换上「紫色星空裙」，再拿一根「魔法棒」吧！',
+    check: (o, accs) => o.dress === 'd_star' && accs.includes('a_wand'),
+  },
+  {
+    id: 'rainbow_day',
+    text: '💌 彩虹出游邀请函：选「彩虹天空」背景，再挑一个闪亮发饰吧！',
+    check: (o) => o.bg === 'bg_rainbow' && Boolean(o.hairAcc),
+  },
+];
 
 // ==================== GAME STATE ====================
 let state = {
   screen: 'welcome',
   activeCat: 'hair',
   outfit: { ...PRINCESS_DEFAULT_OUTFIT },
+  extraAcc: [],
+  inviteIdx: -1,
+  inviteSolved: false,
 };
 
 // ==================== PURE LOGIC ====================
@@ -59,16 +86,31 @@ function buildRandomOutfit() {
   return out;
 }
 
+function getWornAccessories() {
+  return Array.from(
+    new Set(
+      [state.outfit.acc, ...(Array.isArray(state.extraAcc) ? state.extraAcc : [])].filter(Boolean),
+    ),
+  );
+}
+
+function sanitizeExtraAcc(raw, primaryAcc) {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(new Set(raw.filter((id) => id !== primaryAcc && isValidId('acc', id))));
+}
+
 // ==================== VIEW HELPERS ====================
 function renderAll() {
   renderTabs(state.activeCat);
-  renderTray(state.activeCat, state.outfit);
-  renderDoll(state.outfit);
+  renderTray(state.activeCat, state.outfit, state.extraAcc);
+  renderDoll(state.outfit, state.extraAcc);
   renderStageBg(state.outfit.bg);
+  checkInvitation();
 }
 
 function persist() {
   saveState('princess_outfit', state.outfit);
+  saveState('princess_extra_acc', state.extraAcc);
 }
 
 function bounceDoll() {
@@ -81,51 +123,235 @@ function bounceDoll() {
   setTimeout(() => doll.classList.remove('bounce'), BOUNCE_MS);
 }
 
+function cheerDoll() {
+  const doll = document.getElementById('doll');
+  if (!doll) return;
+  doll.classList.remove('cheer');
+  void doll.offsetWidth;
+  doll.classList.add('cheer');
+  setTimeout(() => doll.classList.remove('cheer'), CHEER_MS);
+}
+
+function spawnSparkles(count = SPARKLE_COUNT) {
+  const box = document.getElementById('doll-sparkles');
+  if (!box) return;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    el.className = 'sparkle';
+    el.textContent = SPARKLE_GLYPHS[i % SPARKLE_GLYPHS.length];
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const dist = 54 + Math.random() * 64;
+    const dx = Math.round(Math.cos(angle) * dist);
+    const dy = Math.round(Math.sin(angle) * dist - 12);
+    el.style.left = `${42 + Math.random() * 16}%`;
+    el.style.top = `${30 + Math.random() * 34}%`;
+    el.style.setProperty('--dx', `${dx}px`);
+    el.style.setProperty('--dy', `${dy}px`);
+    el.style.animationDelay = `${(i * 0.03).toFixed(2)}s`;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), SPARKLE_MS + 120);
+  }
+}
+
+function renderWelcomePreview() {
+  const preview = document.querySelector('#welcome .welcome-princess');
+  if (preview) {
+    preview.innerHTML = buildDollSvg(state.outfit, state.extraAcc);
+  }
+}
+
+function renderInvitation() {
+  const banner = document.getElementById('invite-banner');
+  const textEl = document.getElementById('invite-text');
+  if (!banner || !textEl) return;
+  if (state.inviteIdx < 0) {
+    banner.hidden = true;
+    return;
+  }
+  const inv = INVITATIONS[state.inviteIdx % INVITATIONS.length];
+  banner.hidden = false;
+  const matched = inv.check(state.outfit, getWornAccessories());
+  banner.classList.toggle('matched', matched);
+  textEl.textContent = matched ? `✨ 太棒啦！你完成了「${inv.text.slice(2, 10)}」！` : inv.text;
+}
+
+function checkInvitation() {
+  if (state.inviteIdx < 0) return;
+  const inv = INVITATIONS[state.inviteIdx % INVITATIONS.length];
+  const matched = inv.check(state.outfit, getWornAccessories());
+  if (matched && !state.inviteSolved) {
+    state.inviteSolved = true;
+    playSound('victory');
+    cheerDoll();
+    spawnSparkles(SPARKLE_COUNT + 4);
+    showConfetti(document.getElementById('confetti'), 24);
+  } else if (!matched) {
+    state.inviteSolved = false;
+  }
+  renderInvitation();
+}
+
+function loadAlbum() {
+  const saved = loadState('princess_album', []);
+  if (!Array.isArray(saved)) return [];
+  return saved
+    .filter((entry) => entry && entry.outfit)
+    .map((entry) => {
+      const outfit = sanitizeOutfit(entry.outfit);
+      return { outfit, extraAcc: sanitizeExtraAcc(entry.extraAcc, outfit.acc) };
+    })
+    .slice(0, ALBUM_MAX);
+}
+
+function saveToAlbum() {
+  const album = loadAlbum();
+  const entry = { outfit: { ...state.outfit }, extraAcc: [...state.extraAcc] };
+  const sig = JSON.stringify(entry);
+  const filtered = album.filter((item) => JSON.stringify(item) !== sig);
+  filtered.unshift(entry);
+  saveState('princess_album', filtered.slice(0, ALBUM_MAX));
+  playSound('sparkle');
+  const btn = document.getElementById('btn-save-album');
+  if (btn) {
+    btn.textContent = '✓ 已存入纪念册';
+    btn.disabled = true;
+  }
+}
+
+function renderAlbumModal() {
+  const grid = document.getElementById('album-grid');
+  const empty = document.getElementById('album-empty');
+  if (!grid || !empty) return;
+  const album = loadAlbum();
+  empty.hidden = album.length > 0;
+  grid.innerHTML = '';
+  album.forEach((entry, idx) => {
+    const bg = findItem('bg', entry.outfit.bg);
+    const card = document.createElement('div');
+    card.className = 'album-card';
+    card.innerHTML =
+      `<button class="album-preview ${bg ? bg.cls : ''}" type="button" data-wear="${idx}" aria-label="换上第${idx + 1}套造型">` +
+      buildDollSvg(entry.outfit, entry.extraAcc) +
+      '</button>' +
+      `<button class="album-del" type="button" data-del="${idx}" aria-label="删除造型">✕</button>`;
+    grid.appendChild(card);
+  });
+}
+
+function exportPhotoPng() {
+  const bg = findItem('bg', state.outfit.bg);
+  const dollSvg = buildDollSvg(state.outfit, state.extraAcc);
+  const img = new window.Image();
+  img.onload = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 1040;
+      const ctx = canvas.getContext('2d');
+      const gradColors = {
+        'bg-castle': ['#efd9ff', '#fbcfe8'],
+        'bg-garden': ['#d7f2df', '#fff6cf'],
+        'bg-ball': ['#5b4a86', '#caa24d'],
+        'bg-rainbow': ['#c4e8ff', '#eafaff'],
+      }[bg ? bg.cls : 'bg-castle'] || ['#efd9ff', '#fbcfe8'];
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, gradColors[0]);
+      grad.addColorStop(1, gradColors[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 40, 40, 560, 910);
+      const link = document.createElement('a');
+      link.download = '小公主换装纪念照.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      playSound('ding');
+    } catch {
+      /* ignore export errors on restricted browsers */
+    }
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dollSvg)}`;
+}
+
 // ==================== INTERACTIONS ====================
 function setActiveCat(cat) {
   if (state.activeCat === cat) return;
   state.activeCat = cat;
   renderTabs(cat);
-  renderTray(cat, state.outfit);
+  renderTray(cat, state.outfit, state.extraAcc);
 }
 
 function selectItem(cat, id) {
+  if (cat === 'acc') {
+    const worn = getWornAccessories();
+    if (worn.includes(id)) {
+      const next = worn.filter((x) => x !== id);
+      state.outfit = { ...state.outfit, acc: next[0] || null };
+      state.extraAcc = next.slice(1);
+      playSound('return');
+    } else {
+      const next = [...worn, id];
+      state.outfit = { ...state.outfit, acc: next[0] || null };
+      state.extraAcc = next.slice(1);
+      playSound('sparkle');
+      bounceDoll();
+      spawnSparkles();
+    }
+    persist();
+    renderTray(state.activeCat, state.outfit, state.extraAcc);
+    renderDoll(state.outfit, state.extraAcc);
+    checkInvitation();
+    return;
+  }
+
   const current = state.outfit[cat];
   if (isOptionalCat(cat) && current === id) {
     // Re-tapping a worn optional item takes it off.
     state.outfit = { ...state.outfit, [cat]: null };
-    playSound('buy');
+    playSound('return');
   } else {
     state.outfit = { ...state.outfit, [cat]: id };
-    playSound('plop');
+    playSound('buy');
     bounceDoll();
+    spawnSparkles();
   }
   persist();
-  renderTray(state.activeCat, state.outfit);
-  renderDoll(state.outfit);
+  renderTray(state.activeCat, state.outfit, state.extraAcc);
+  renderDoll(state.outfit, state.extraAcc);
   if (cat === 'bg') renderStageBg(state.outfit.bg);
+  checkInvitation();
 }
 
 function clearItem(cat) {
-  if (state.outfit[cat] === null) return;
-  state.outfit = { ...state.outfit, [cat]: null };
-  playSound('buy');
+  if (cat === 'acc') {
+    if (!state.outfit.acc && state.extraAcc.length === 0) return;
+    state.outfit = { ...state.outfit, acc: null };
+    state.extraAcc = [];
+  } else {
+    if (state.outfit[cat] === null) return;
+    state.outfit = { ...state.outfit, [cat]: null };
+  }
+  playSound('return');
   persist();
-  renderTray(state.activeCat, state.outfit);
-  renderDoll(state.outfit);
+  renderTray(state.activeCat, state.outfit, state.extraAcc);
+  renderDoll(state.outfit, state.extraAcc);
+  checkInvitation();
 }
 
 function onRandom() {
   state.outfit = buildRandomOutfit();
+  state.extraAcc = [];
   playSound('ding');
-  bounceDoll();
+  cheerDoll();
+  spawnSparkles(SPARKLE_COUNT + 4);
   persist();
   renderAll();
 }
 
 function onReset() {
   state.outfit = { ...PRINCESS_DEFAULT_OUTFIT };
-  playSound('bell');
+  state.extraAcc = [];
+  playSound('return');
+  bounceDoll();
   persist();
   renderAll();
 }
@@ -134,15 +360,21 @@ function onDone() {
   const praise = PRINCESS_PRAISES[Math.floor(Math.random() * PRINCESS_PRAISES.length)];
   document.getElementById('celebrate-praise').textContent = praise;
 
-  const stageBg = findItem('bg', state.outfit.bg);
-  const dollWrap = document.getElementById('celebrate-doll');
-  dollWrap.className = 'celebrate-doll' + (stageBg ? ' ' + stageBg.cls : '');
-  dollWrap.innerHTML = buildDollSvg(state.outfit);
+  renderStageBg(state.outfit.bg, 'celebrate-doll', 'celebrate-decor');
+  const figure = document.getElementById('celebrate-doll-figure');
+  if (figure) {
+    figure.innerHTML = buildDollSvg(state.outfit, state.extraAcc);
+  }
+  const albumBtn = document.getElementById('btn-save-album');
+  if (albumBtn) {
+    albumBtn.disabled = false;
+    albumBtn.textContent = '💖 存进纪念册';
+  }
 
   const overlay = document.getElementById('celebrate');
   overlay.hidden = false;
   showConfetti(document.getElementById('confetti'), CELEBRATE_CONFETTI);
-  playSound('fanfare');
+  playSound('victory');
 }
 
 function hideCelebrate() {
@@ -176,6 +408,8 @@ function onTrayClick(e) {
 // ==================== INIT ====================
 function initDressup() {
   state.outfit = sanitizeOutfit(loadState('princess_outfit', PRINCESS_DEFAULT_OUTFIT));
+  state.extraAcc = sanitizeExtraAcc(loadState('princess_extra_acc', []), state.outfit.acc);
+  renderWelcomePreview();
 
   document
     .getElementById('btn-start-dressup')
@@ -185,8 +419,96 @@ function initDressup() {
   document.getElementById('btn-done').addEventListener('click', debounceClick(onDone));
   document.getElementById('btn-continue').addEventListener('click', debounceClick(hideCelebrate));
 
+  const savePhotoBtn = document.getElementById('btn-save-photo');
+  if (savePhotoBtn) savePhotoBtn.addEventListener('click', debounceClick(exportPhotoPng));
+  const saveAlbumBtn = document.getElementById('btn-save-album');
+  if (saveAlbumBtn) saveAlbumBtn.addEventListener('click', debounceClick(saveToAlbum));
+
+  const inviteBtn = document.getElementById('btn-invite');
+  if (inviteBtn) {
+    inviteBtn.addEventListener('click', () => {
+      state.inviteIdx = state.inviteIdx < 0 ? 0 : (state.inviteIdx + 1) % INVITATIONS.length;
+      state.inviteSolved = false;
+      playSound('bell');
+      renderInvitation();
+    });
+  }
+  const inviteNextBtn = document.getElementById('btn-invite-next');
+  if (inviteNextBtn) {
+    inviteNextBtn.addEventListener('click', () => {
+      state.inviteIdx = (state.inviteIdx + 1) % INVITATIONS.length;
+      state.inviteSolved = false;
+      playSound('bell');
+      renderInvitation();
+    });
+  }
+  const inviteCloseBtn = document.getElementById('btn-invite-close');
+  if (inviteCloseBtn) {
+    inviteCloseBtn.addEventListener('click', () => {
+      state.inviteIdx = -1;
+      state.inviteSolved = false;
+      renderInvitation();
+    });
+  }
+
+  const albumBtn = document.getElementById('btn-album');
+  const albumOverlay = document.getElementById('album-overlay');
+  const albumClose = document.getElementById('btn-album-close');
+  const albumGrid = document.getElementById('album-grid');
+  if (albumBtn && albumOverlay) {
+    albumBtn.addEventListener('click', () => {
+      playSound('bell');
+      renderAlbumModal();
+      albumOverlay.hidden = false;
+    });
+  }
+  if (albumClose && albumOverlay) {
+    albumClose.addEventListener('click', () => {
+      albumOverlay.hidden = true;
+    });
+  }
+  if (albumGrid && albumOverlay) {
+    albumGrid.addEventListener('click', (e) => {
+      const wear = e.target.closest('button[data-wear]');
+      if (wear) {
+        const album = loadAlbum();
+        const item = album[Number(wear.dataset.wear)];
+        if (item) {
+          state.outfit = { ...item.outfit };
+          state.extraAcc = [...item.extraAcc];
+          persist();
+          renderAll();
+          playSound('sparkle');
+          cheerDoll();
+          albumOverlay.hidden = true;
+        }
+        return;
+      }
+      const del = e.target.closest('button[data-del]');
+      if (del) {
+        const album = loadAlbum();
+        album.splice(Number(del.dataset.del), 1);
+        saveState('princess_album', album);
+        playSound('return');
+        renderAlbumModal();
+      }
+    });
+  }
+
   document.getElementById('tabs').addEventListener('click', onTabsClick);
   document.getElementById('tray').addEventListener('click', onTrayClick);
+
+  const doll = document.getElementById('doll');
+  if (doll) {
+    doll.addEventListener(
+      'click',
+      debounceClick(() => {
+        playSound('sparkle');
+        cheerDoll();
+        spawnSparkles();
+      }, 450),
+    );
+  }
 }
 
 // Guard so this file can be loaded in a DOM-less test sandbox.

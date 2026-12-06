@@ -65,6 +65,8 @@ export default [
         ACCEPT_PHRASES: 'readonly',
         LEAVE_PHRASES: 'readonly',
         COUNTER_RESPONSE: 'readonly',
+        PERSONALITY_LINES: 'readonly',
+        SHOP_DECORS: 'readonly',
         // bear-supermarket game constants and state (shared across modules)
         MAX_CUSTOMERS_PER_DAY: 'readonly',
         MAX_NEGOTIATION_ROUNDS: 'readonly',

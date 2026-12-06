@@ -80,6 +80,39 @@ body {
   max-width: 52ch;
 }
 
+.town-summary {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.92);
+  border: 1.5px solid #e6d8be;
+  color: #5c4b2e;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.town-summary[hidden] {
+  display: none;
+}
+
+.card-progress {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff6db;
+  color: #8f5f14;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.card-progress[hidden] {
+  display: none;
+}
+
 /* 3x2 Game Bookshelf Grid on desktop */
 .bookshelf-grid {
   display: grid;

@@ -131,8 +131,13 @@ describe('playSound', () => {
       'fanfare',
       'bell',
       'ding',
+      'note',
+      'pop',
+      'sparkle',
+      'gentleNo',
+      'victory',
     ]) {
-      assert.doesNotThrow(() => playSound(type));
+      assert.doesNotThrow(() => playSound(type, 3));
     }
   });
 

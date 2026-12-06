@@ -499,3 +499,35 @@ body {
 .recipe-book {
   max-height: calc(100dvh - 32px);
 }
+.shop-hint {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--c-green-dark);
+  margin-left: 6px;
+  line-height: 1.3;
+}
+.shop-hint.warn {
+  color: var(--c-orange-dark);
+}
+.shop-hint.pulse {
+  animation: hint-pop 0.35s ease;
+}
+@keyframes hint-pop {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.shop-item.suggest-needed {
+  border-color: var(--c-orange);
+  box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.32);
+  animation: suggest-pulse 0.8s ease-in-out 3;
+}
+@keyframes suggest-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}

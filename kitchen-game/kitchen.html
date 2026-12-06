@@ -45,6 +45,7 @@
       <!-- Recipe selection -->
       <section class="recipe-selection" id="recipe-selection" aria-label="选择食谱">
         <h1 class="recipe-title">📖 选一道菜来做吧！</h1>
+        <p class="cooked-album" id="cooked-album" role="status"></p>
         <div class="recipe-cards" id="recipe-cards" role="list" aria-label="可做的菜"></div>
         <div style="text-align: center; padding: 8px">
           <button class="btn btn-secondary" id="btn-back-shop" aria-label="回超市买更多食材">
@@ -82,11 +83,18 @@
       aria-label="完成庆祝"
     >
       <div class="celeb-card">
+        <div class="taster-stage" id="taster-stage">
+          <span class="taster-animal" id="taster-animal" aria-hidden="true">🐻</span>
+          <span class="taster-bubble" id="taster-bubble">闻起来好香呀！</span>
+        </div>
         <div class="dish-result" id="celeb-dish" aria-hidden="true"></div>
         <h2 id="celeb-title"></h2>
         <p id="celeb-msg"></p>
         <div class="stars" id="celeb-stars" aria-label="星级评价"></div>
         <div class="celeb-buttons">
+          <button class="btn btn-primary" id="btn-taste" aria-label="请小伙伴尝一口">
+            😋 请它尝一口！
+          </button>
           <button class="btn btn-primary" id="btn-cook-again" aria-label="再做一道菜">
             🍳 再做一道！
           </button>

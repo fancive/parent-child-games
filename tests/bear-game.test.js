@@ -22,7 +22,13 @@ const sandbox = {
   document: {
     getElementById: () => ({
       addEventListener() {},
-      classList: { add() {}, remove() {}, contains() { return false; } },
+      classList: {
+        add() {},
+        remove() {},
+        contains() {
+          return false;
+        },
+      },
       textContent: '',
       innerHTML: '',
       style: {},
@@ -41,15 +47,25 @@ const sandbox = {
       textContent: '',
       style: { cssText: '' },
       dataset: {},
-      classList: { add() {}, remove() {}, contains() { return false; } },
+      classList: {
+        add() {},
+        remove() {},
+        contains() {
+          return false;
+        },
+      },
       children: [],
-      appendChild(c) { this.children.push(c); },
+      appendChild(c) {
+        this.children.push(c);
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     }),
     createDocumentFragment: () => ({
       children: [],
-      appendChild(c) { this.children.push(c); },
+      appendChild(c) {
+        this.children.push(c);
+      },
     }),
     body: {
       appendChild() {},
@@ -59,10 +75,16 @@ const sandbox = {
   navigator: { vibrate: () => true },
   window: {},
   AudioContext: class {
-    constructor() { this.currentTime = 0; this.destination = {}; this.sampleRate = 44100; }
+    constructor() {
+      this.currentTime = 0;
+      this.destination = {};
+      this.sampleRate = 44100;
+    }
     createOscillator() {
       return {
-        connect() {}, start() {}, stop() {},
+        connect() {},
+        start() {},
+        stop() {},
         type: 'sine',
         frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, value: 0 },
       };
@@ -73,16 +95,26 @@ const sandbox = {
         gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
       };
     }
-    createBuffer(_ch, len) { return { getChannelData: () => new Float32Array(len) }; }
-    createBufferSource() { return { connect() {}, start() {}, buffer: null }; }
+    createBuffer(_ch, len) {
+      return { getChannelData: () => new Float32Array(len) };
+    }
+    createBufferSource() {
+      return { connect() {}, start() {}, buffer: null };
+    }
   },
   localStorage: (() => {
     let store = {};
     return {
       getItem: (k) => (k in store ? store[k] : null),
-      setItem: (k, v) => { store[k] = String(v); },
-      removeItem: (k) => { delete store[k]; },
-      clear: () => { store = {}; },
+      setItem: (k, v) => {
+        store[k] = String(v);
+      },
+      removeItem: (k) => {
+        delete store[k];
+      },
+      clear: () => {
+        store = {};
+      },
     };
   })(),
   Float32Array: globalThis.Float32Array,
@@ -97,7 +129,9 @@ const data = readFileSync(join(__dirname, '..', 'bear-supermarket', 'data.js'), 
 const game = readFileSync(join(__dirname, '..', 'bear-supermarket', 'game.js'), 'utf-8');
 
 vm.runInContext(utils, sandbox);
-vm.runInContext(data + `
+vm.runInContext(
+  data +
+    `
 ;(function(_s){
   _s.TOYS = TOYS; _s.CUSTOMERS = CUSTOMERS; _s.BUDGET_RANGES = BUDGET_RANGES;
   _s.GREETINGS = GREETINGS; _s.WANT_PHRASES = WANT_PHRASES;
@@ -105,14 +139,36 @@ vm.runInContext(data + `
   _s.ACCEPT_PHRASES = ACCEPT_PHRASES; _s.LEAVE_PHRASES = LEAVE_PHRASES;
   _s.COUNTER_RESPONSE = COUNTER_RESPONSE;
 })(this);
-`, sandbox);
-vm.runInContext(game + `
+`,
+  sandbox,
+);
+vm.runInContext(
+  game +
+    `
 ;(function(_s){
   _s.state = state;
+  _s.STAR_THRESHOLDS = STAR_THRESHOLDS;
+  _s.computeInitialOffer = computeInitialOffer;
+  _s.saveBearProgress = saveBearProgress;
+  _s.loadBearProgress = loadBearProgress;
 })(this);
-`, sandbox);
+`,
+  sandbox,
+);
 
-const { rand, pick, clamp, state, TOYS, CUSTOMERS, BUDGET_RANGES } = sandbox;
+const {
+  rand,
+  pick,
+  clamp,
+  state,
+  STAR_THRESHOLDS,
+  computeInitialOffer,
+  saveBearProgress,
+  loadBearProgress,
+  TOYS,
+  CUSTOMERS,
+  BUDGET_RANGES,
+} = sandbox;
 
 describe('rand', () => {
   test('returns value within range', () => {
@@ -187,7 +243,10 @@ describe('CUSTOMERS data', () => {
   test('each customer has a valid personality', () => {
     const validPersonalities = Object.keys(BUDGET_RANGES);
     for (const c of CUSTOMERS) {
-      assert.ok(validPersonalities.includes(c.personality), `${c.name} has invalid personality ${c.personality}`);
+      assert.ok(
+        validPersonalities.includes(c.personality),
+        `${c.name} has invalid personality ${c.personality}`,
+      );
     }
   });
 });
@@ -217,5 +276,38 @@ describe('game state', () => {
     state.inventory[0].stock = 999;
     assert.equal(TOYS[0].stock, origStock);
     state.inventory[0].stock = origStock; // restore
+  });
+});
+
+describe('bargaining and progression fixes', () => {
+  test('computeInitialOffer stays below budget when budget >= 2', () => {
+    for (let budget = 2; budget <= 30; budget++) {
+      for (let i = 0; i < 15; i++) {
+        const offer = computeInitialOffer(budget);
+        assert.ok(offer >= 1 && offer < budget, `budget=${budget}, offer=${offer}`);
+      }
+    }
+    assert.equal(computeInitialOffer(1), 1);
+  });
+
+  test('STAR_THRESHOLDS are calibrated and strictly increasing', () => {
+    assert.equal(STAR_THRESHOLDS.length, 5);
+    for (let i = 1; i < STAR_THRESHOLDS.length; i++) {
+      assert.ok(STAR_THRESHOLDS[i] > STAR_THRESHOLDS[i - 1]);
+    }
+    assert.ok(STAR_THRESHOLDS[4] <= 120, '5-star threshold should be achievable in 8 customers');
+  });
+
+  test('saveBearProgress and loadBearProgress round-trip safely', () => {
+    state.dayNumber = 3;
+    state.totalEarnings = 128;
+    state.customersServed = 14;
+    state.inventory[0].stock = 1;
+    saveBearProgress();
+    const loaded = loadBearProgress();
+    assert.equal(loaded.dayNumber, 3);
+    assert.equal(loaded.totalEarnings, 128);
+    assert.equal(loaded.customersServed, 14);
+    assert.equal(loaded.inventory[0].stock, 1);
   });
 });

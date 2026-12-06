@@ -6,7 +6,8 @@ const MIN_PRICE = 1;
 const RECENT_CUSTOMER_MEMORY = 4;
 const CONFETTI_COUNT = 25;
 const MAX_COIN_ANIMATION = 8;
-const STAR_THRESHOLDS = [30, 60, 100, 150, 200];
+const STAR_THRESHOLDS = [25, 45, 65, 85, 110];
+const BEAR_SAVE_KEY = 'bear_supermarket_v1';
 const STAR_LABELS = [
   '继续加油哦！',
   '不错不错！',
@@ -37,6 +38,7 @@ let state = {
   inventory: JSON.parse(JSON.stringify(TOYS)),
   itemsSoldToday: 0,
   recentCustomerIndices: [],
+  decors: [],
 };
 
 // ==================== UTILITY ====================
@@ -52,8 +54,82 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
+function computeInitialOffer(budget) {
+  if (budget <= 1) return 1;
+  if (budget <= 3) return budget - 1;
+  const ratio = 0.75 + Math.random() * 0.1;
+  return clamp(Math.round(budget * ratio), 1, budget - 1);
+}
+
+function saveBearProgress() {
+  saveState(BEAR_SAVE_KEY, {
+    totalEarnings: state.totalEarnings,
+    customersServed: state.customersServed,
+    dayNumber: state.dayNumber,
+    decors: Array.isArray(state.decors) ? state.decors : [],
+    inventory: state.inventory.map((t) => ({ id: t.id, stock: t.stock })),
+  });
+}
+
+function loadBearProgress() {
+  const saved = loadState(BEAR_SAVE_KEY, null);
+  if (!saved || typeof saved !== 'object') return null;
+  const totalEarnings = Number(saved.totalEarnings);
+  const customersServed = Number(saved.customersServed);
+  const dayNumber = Number(saved.dayNumber);
+  if (
+    !Number.isFinite(totalEarnings) ||
+    totalEarnings < 0 ||
+    !Number.isFinite(customersServed) ||
+    customersServed < 0 ||
+    !Number.isFinite(dayNumber) ||
+    dayNumber < 1
+  ) {
+    return null;
+  }
+  const stockById = new Map();
+  if (Array.isArray(saved.inventory)) {
+    for (const item of saved.inventory) {
+      if (item && Number.isFinite(Number(item.stock))) {
+        stockById.set(item.id, Number(item.stock));
+      }
+    }
+  }
+  const inventory = TOYS.map((toy) => {
+    const savedStock = stockById.has(toy.id) ? stockById.get(toy.id) : toy.stock;
+    return { ...toy, stock: clamp(Math.round(savedStock), 0, toy.maxStock) };
+  });
+  const validDecorIds = new Set(SHOP_DECORS.map((d) => d.id));
+  const decors = Array.isArray(saved.decors)
+    ? [...new Set(saved.decors.filter((id) => validDecorIds.has(id)))]
+    : [];
+  return {
+    totalEarnings: Math.round(totalEarnings),
+    customersServed: Math.round(customersServed),
+    dayNumber: Math.round(dayNumber),
+    decors,
+    inventory,
+  };
+}
+
+function updateWelcomeButtons() {
+  const continueBtn = document.getElementById('btn-continue');
+  const startBtn = document.getElementById('btn-start');
+  if (!continueBtn || !startBtn) return;
+  const saved = loadBearProgress();
+  if (saved && (saved.dayNumber > 1 || saved.totalEarnings > 0 || saved.customersServed > 0)) {
+    continueBtn.hidden = false;
+    continueBtn.textContent = `继续第${saved.dayNumber}天（💰${saved.totalEarnings}元）`;
+    startBtn.textContent = '重新开始营业';
+  } else {
+    continueBtn.hidden = true;
+    startBtn.textContent = '开始营业！';
+  }
+}
+
 // ==================== GAME LOGIC ====================
 function startGame() {
+  playSound('bell');
   state.totalEarnings = 0;
   state.todayEarnings = 0;
   state.customersServed = 0;
@@ -62,6 +138,38 @@ function startGame() {
   state.itemsSoldToday = 0;
   state.inventory = JSON.parse(JSON.stringify(TOYS));
   state.recentCustomerIndices = [];
+  state.decors = [];
+  saveBearProgress();
+
+  showScreen('game');
+  renderHeader();
+  renderInventory();
+  clearChat();
+  showIdleState();
+}
+
+function continueGame() {
+  const saved = loadBearProgress();
+  if (!saved) {
+    startGame();
+    return;
+  }
+  playSound('bell');
+  state.totalEarnings = saved.totalEarnings;
+  state.todayEarnings = 0;
+  state.customersServed = saved.customersServed;
+  state.todayCustomers = 0;
+  state.dayNumber = saved.dayNumber;
+  state.itemsSoldToday = 0;
+  state.inventory = saved.inventory;
+  state.decors = saved.decors || [];
+  state.recentCustomerIndices = [];
+  if (state.inventory.every((t) => t.stock <= 0)) {
+    state.inventory.forEach((toy) => {
+      toy.stock = Math.min(toy.maxStock, rand(1, 2));
+    });
+  }
+  saveBearProgress();
 
   showScreen('game');
   renderHeader();
@@ -107,6 +215,12 @@ function showIdleState() {
 
 function nextCustomer() {
   clearChat();
+  const inStock = state.inventory.filter((t) => t.stock > 0);
+  if (inStock.length === 0 || state.todayCustomers >= state.maxCustomersPerDay) {
+    endDay();
+    return;
+  }
+  playSound('bell');
   state.todayCustomers++;
   state.round = 0;
 
@@ -119,12 +233,6 @@ function nextCustomer() {
     state.recentCustomerIndices.shift();
 
   state.currentCustomer = { ...CUSTOMERS[ci] };
-
-  const inStock = state.inventory.filter((t) => t.stock > 0);
-  if (inStock.length === 0) {
-    endDay();
-    return;
-  }
   state.currentToy = inStock[Math.floor(Math.random() * inStock.length)];
 
   const range = BUDGET_RANGES[state.currentCustomer.personality];
@@ -134,16 +242,20 @@ function nextCustomer() {
   state.phase = 'greeting';
   renderInventory();
 
-  const greeting = pick(GREETINGS);
+  const pMeta = PERSONALITY_LINES[state.currentCustomer.personality];
+  const greeting = pMeta ? pMeta.greet : pick(GREETINGS);
+  const badgeHtml = pMeta
+    ? `<div class="customer-tag">${state.currentCustomer.name} · ${pMeta.badge}</div>`
+    : '';
   const want = pick(WANT_PHRASES)(state.currentToy.name);
-  addChatMessage('customer', greeting);
+  addChatMessage('customer', greeting, badgeHtml);
 
   setTimeout(() => {
     addChatMessage('customer', want);
     setTimeout(() => {
       addToyDisplay(state.currentToy);
       setTimeout(() => {
-        addChatMessage('system', '给这位顾客报个价吧！');
+        addChatMessage('system', '给这位顾客报个价吧！（也可以点货架上的玩具递给TA）');
         showPriceSetter();
       }, 300);
     }, 400);
@@ -179,7 +291,11 @@ function showPriceSetter() {
   window.adjustPrice = function (delta) {
     if (_priceAdjusting) return;
     _priceAdjusting = true;
+    const prev = state.myPrice;
     state.myPrice = clamp(state.myPrice + delta, MIN_PRICE, MAX_PRICE);
+    if (state.myPrice !== prev) {
+      playSound(delta > 0 ? 'buy' : 'return');
+    }
     renderPriceUI();
     setTimeout(() => {
       _priceAdjusting = false;
@@ -189,16 +305,25 @@ function showPriceSetter() {
 
 function confirmPrice() {
   state.phase = 'response';
+  playSound('ding');
   addChatMessage('bear', `这个${state.currentToy.name}卖${state.myPrice}元！`);
   renderActions('');
 
   setTimeout(() => {
-    if (state.customerBudget >= state.myPrice) {
+    const tooExpensive =
+      state.myPrice >
+      Math.max(Math.round(state.currentToy.price * 1.5), state.currentToy.price + 6);
+    if (state.customerBudget >= state.myPrice && !tooExpensive) {
       addChatMessage('customer', pick(AFFORDABLE_PHRASES));
       setTimeout(() => completeDeal(state.myPrice), 600);
     } else {
-      state.customerOffer = state.customerBudget;
-      const phrase = pick(CANT_AFFORD_PHRASES)(state.customerBudget);
+      state.customerOffer = computeInitialOffer(state.customerBudget);
+      const pMeta = PERSONALITY_LINES[state.currentCustomer.personality];
+      const phrase = tooExpensive
+        ? `哇，有点贵啦！我先出${state.customerOffer}元，可以吗？`
+        : pMeta
+          ? pMeta.bargain(state.customerOffer)
+          : pick(CANT_AFFORD_PHRASES)(state.customerOffer);
       addChatMessage('customer', phrase);
       setTimeout(() => showNegotiationOptions(), 500);
     }
@@ -250,7 +375,9 @@ function showNegotiationOptions() {
 }
 
 function acceptOffer() {
+  playSound('buy');
   addChatMessage('bear', `好吧，${state.customerOffer}元卖给你！`);
+  renderActions('');
   setTimeout(() => {
     addChatMessage('customer', pick(ACCEPT_PHRASES));
     setTimeout(() => completeDeal(state.customerOffer), 500);
@@ -258,30 +385,29 @@ function acceptOffer() {
 }
 
 function rejectOffer() {
+  playSound('return');
   addChatMessage('bear', '不行哦，太少了！');
+  renderActions('');
   setTimeout(() => {
-    if (state.round >= state.maxRounds) {
+    if (state.round >= state.maxRounds || state.customerOffer >= state.customerBudget) {
       addChatMessage('customer', pick(LEAVE_PHRASES));
       setTimeout(() => customerLeaves(), 600);
     } else {
-      const raise = rand(1, Math.max(1, Math.floor((state.myPrice - state.customerOffer) * 0.3)));
+      const remaining = state.customerBudget - state.customerOffer;
+      const raise = rand(1, Math.max(1, Math.ceil(remaining * 0.6)));
       const newOffer = Math.min(state.customerBudget, state.customerOffer + raise);
 
-      if (newOffer > state.customerOffer) {
-        state.customerOffer = newOffer;
-        const phrase = pick(COUNTER_RESPONSE)(newOffer);
-        addChatMessage('customer', phrase);
-        setTimeout(() => showNegotiationOptions(), 400);
-      } else {
-        addChatMessage('customer', pick(LEAVE_PHRASES));
-        setTimeout(() => customerLeaves(), 600);
-      }
+      state.customerOffer = newOffer;
+      const phrase = pick(COUNTER_RESPONSE)(newOffer);
+      addChatMessage('customer', phrase);
+      setTimeout(() => showNegotiationOptions(), 400);
     }
   }, 500);
 }
 
 function makeCounterOffer(price) {
   state.myPrice = price;
+  playSound('ding');
   addChatMessage('bear', `那${price}元行不行？`);
   renderActions('');
 
@@ -289,19 +415,41 @@ function makeCounterOffer(price) {
     if (price <= state.customerBudget) {
       addChatMessage('customer', pick(ACCEPT_PHRASES));
       setTimeout(() => completeDeal(price), 500);
+    } else if (state.round >= state.maxRounds && state.customerOffer >= state.customerBudget) {
+      addChatMessage('customer', pick(LEAVE_PHRASES));
+      setTimeout(() => customerLeaves(), 600);
     } else {
-      const newOffer = Math.min(
-        state.customerBudget,
-        state.customerOffer + rand(1, Math.max(1, price - state.customerOffer - 1)),
-      );
-      if (newOffer > state.customerOffer) {
-        state.customerOffer = newOffer;
+      const remaining = state.customerBudget - state.customerOffer;
+      if (remaining > 0) {
+        const raise = rand(1, Math.max(1, Math.ceil(remaining * 0.7)));
+        state.customerOffer = Math.min(state.customerBudget, state.customerOffer + raise);
       }
       const phrase = pick(COUNTER_RESPONSE)(state.customerOffer);
       addChatMessage('customer', phrase);
       setTimeout(() => showNegotiationOptions(), 400);
     }
   }, 600);
+}
+
+function renderNextCustomerActions(emoji) {
+  const hasStock = state.inventory.some((t) => t.stock > 0);
+  const canContinueDay = hasStock && state.todayCustomers < state.maxCustomersPerDay;
+  if (canContinueDay) {
+    renderActions(`
+      <button class="action-btn next" data-action="next-customer">
+        ${emoji} 迎接下一位顾客
+      </button>
+      <button class="action-btn secondary" style="margin-top:6px" data-action="end-day">
+        🌙 今天打烊
+      </button>
+    `);
+  } else {
+    renderActions(`
+      <button class="action-btn next" data-action="end-day">
+        🌙 查看今日成绩
+      </button>
+    `);
+  }
 }
 
 function completeDeal(finalPrice) {
@@ -313,9 +461,11 @@ function completeDeal(finalPrice) {
 
   const toy = state.inventory.find((t) => t.id === state.currentToy.id);
   if (toy) toy.stock--;
+  saveBearProgress();
 
   renderHeader();
   renderInventory();
+  playSound('fanfare');
 
   const chat = document.getElementById('chat-area');
   chat.insertAdjacentHTML(
@@ -333,15 +483,12 @@ function completeDeal(finalPrice) {
   showConfetti(document.getElementById('confetti'), CONFETTI_COUNT);
   showCoinAnimation(finalPrice);
 
-  renderActions(`
-    <button class="action-btn next" data-action="idle">
-      👋 下一位顾客
-    </button>
-  `);
+  renderNextCustomerActions('🔔');
 }
 
 function customerLeaves() {
   state.phase = 'nodeal';
+  playSound('return');
 
   const chat = document.getElementById('chat-area');
   chat.insertAdjacentHTML(
@@ -355,11 +502,7 @@ function customerLeaves() {
   );
   scrollChatToBottom();
 
-  renderActions(`
-    <button class="action-btn next" data-action="idle">
-      💪 下一位顾客
-    </button>
-  `);
+  renderNextCustomerActions('💪');
 }
 
 function endDay() {
@@ -392,11 +535,53 @@ function endDay() {
     </div>
   `;
 
-  if (stars >= CONFETTI_STAR_THRESHOLD)
+  renderShopUpgrades();
+
+  if (stars >= CONFETTI_STAR_THRESHOLD) {
+    playSound('fanfare');
     showConfetti(document.getElementById('confetti'), CONFETTI_COUNT);
+  } else {
+    playSound('ding');
+  }
+}
+
+function renderShopUpgrades() {
+  const box = document.getElementById('shop-upgrade-area');
+  if (!box) return;
+  const owned = new Set(state.decors || []);
+  box.innerHTML =
+    '<div class="upgrade-title">🎀 用赚到的金币装扮小熊超市</div>' +
+    '<div class="upgrade-grid">' +
+    SHOP_DECORS.map((d) => {
+      const has = owned.has(d.id);
+      const canBuy = !has && state.totalEarnings >= d.price;
+      return `<button class="upgrade-btn ${has ? 'owned' : ''}" data-decor="${d.id}" ${
+        has || !canBuy ? 'disabled' : ''
+      }>${d.emoji} ${d.name}<small>${has ? '✓ 已装扮' : `💰${d.price}元`}</small></button>`;
+    }).join('') +
+    '</div>';
+}
+
+function buyDecor(id) {
+  const item = SHOP_DECORS.find((d) => d.id === id);
+  if (!item || (state.decors && state.decors.includes(id))) return;
+  if (state.totalEarnings < item.price) return;
+  state.totalEarnings -= item.price;
+  state.decors = [...(state.decors || []), id];
+  saveBearProgress();
+  playSound('victory');
+  showConfetti(document.getElementById('confetti'), 24);
+  renderHeader();
+  renderShopUpgrades();
+  const stats = document.getElementById('summary-stats');
+  if (stats && stats.children[1]) {
+    const valEl = stats.children[1].querySelector('.summary-stat-value');
+    if (valEl) valEl.textContent = `${state.totalEarnings}元`;
+  }
 }
 
 function startNewDay() {
+  playSound('bell');
   state.dayNumber++;
   state.todayEarnings = 0;
   state.todayCustomers = 0;
@@ -407,6 +592,7 @@ function startNewDay() {
     const add = rand(1, 2);
     toy.stock = Math.min(toy.maxStock, toy.stock + add);
   });
+  saveBearProgress();
 
   showScreen('game');
   renderHeader();
@@ -416,13 +602,57 @@ function startNewDay() {
 }
 
 function backToWelcome() {
+  updateWelcomeButtons();
   showScreen('welcome');
 }
 
 // ==================== EVENT BINDINGS ====================
+const _btnContinue = document.getElementById('btn-continue');
+if (_btnContinue) _btnContinue.addEventListener('click', continueGame);
 document.getElementById('btn-start').addEventListener('click', startGame);
 document.getElementById('btn-new-day').addEventListener('click', startNewDay);
 document.getElementById('btn-back-welcome').addEventListener('click', backToWelcome);
+
+const _upgradeArea = document.getElementById('shop-upgrade-area');
+if (_upgradeArea) {
+  _upgradeArea.addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-decor]');
+    if (!btn || btn.disabled) return;
+    buyDecor(btn.dataset.decor);
+  });
+}
+
+const _invGrid = document.getElementById('inventory-grid');
+if (_invGrid) {
+  _invGrid.addEventListener('click', (event) => {
+    const card = event.target.closest('.toy-card.highlight');
+    if (!card || !state.currentToy || state.phase !== 'pricing') return;
+    playSound('sparkle');
+    addChatMessage(
+      'bear',
+      `来啦！我把${state.currentToy.emoji}${state.currentToy.name}拿上柜台啦！`,
+    );
+  });
+}
+
+const _btnSfx = document.getElementById('btn-sfx');
+if (_btnSfx) {
+  const syncSfx = () => {
+    const on = isSoundEnabled();
+    if (typeof _btnSfx.setAttribute === 'function')
+      _btnSfx.setAttribute('aria-pressed', String(on));
+    _btnSfx.textContent = on ? '🔊' : '🔇';
+  };
+  syncSfx();
+  _btnSfx.addEventListener('click', () => {
+    const next = !isSoundEnabled();
+    setSoundEnabled(next);
+    syncSfx();
+    if (next) playSound('bell');
+  });
+}
+
+updateWelcomeButtons();
 
 // Dynamic buttons use delegated listeners so taps work under script-src 'self'.
 document.getElementById('action-area').addEventListener('click', (event) => {

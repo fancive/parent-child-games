@@ -7,8 +7,74 @@ if (cart.length === 0) {
 
 const usedIngredients = new Set();
 const STEP_EMOJI = { wash: '🫧', cut: '🔪', pot: '🍳', stir: '🔥', plate: '🍽️' };
+const COOK_STYLES = {
+  salad: {
+    mode: 'mix',
+    stepIcon: '🥣',
+    potHint: '👆 把食材放进大木碗！',
+    actionHint: '👆 点一点或划一划，拌匀沙拉！',
+    vessel: '🥣',
+    tool: '🥢',
+    label: '搅拌进度',
+    doneLabel: '🎉 拌好啦！',
+    doneHint: '✅ 清爽沙拉拌好啦！',
+    noFire: true,
+  },
+  bake: {
+    mode: 'bake',
+    stepIcon: '♨️',
+    potHint: '👆 把食材摆到烤盘上！',
+    actionHint: '👆 点一点烤盘，给小烤箱升温！',
+    vessel: '♨️',
+    tool: '🔥',
+    label: '烘烤温度',
+    doneLabel: '🔔 叮！香喷喷出炉啦！',
+    doneHint: '✅ 金黄香脆出炉啦！',
+    noFire: false,
+  },
+  stir: {
+    mode: 'stir',
+    stepIcon: '🔥',
+    potHint: '👆 把食材放进锅里！',
+    actionHint: '👆 点一点或左右划动，翻炒起来！',
+    vessel: '🍳',
+    tool: '🥄',
+    label: '翻炒进度',
+    doneLabel: '🎉 熟啦，好香！',
+    doneHint: '✅ 烹饪完成！',
+    noFire: false,
+  },
+};
+const TASTERS = [
+  { emoji: '🐻', name: '小熊', react: '啊呜！太好吃啦，比蜂蜜还香！💖' },
+  { emoji: '🐰', name: '小兔', react: '咔嚓咔嚓！这是我吃过最棒的大餐！✨' },
+  { emoji: '🐱', name: '小猫', react: '喵呜～鲜掉眉毛啦，小厨师真厉害！🌟' },
+  { emoji: '🐶', name: '小狗', react: '汪汪！一口接一口停不下来！💛' },
+  { emoji: '🐼', name: '熊猫', react: '太香啦！明天还要来你家吃饭！🎉' },
+];
+const COOKED_ALBUM_KEY = 'kitchen_cooked_v1';
+
+function getCookStyle(r) {
+  if (!r) return COOK_STYLES.stir;
+  if (r.id === 'salad') return COOK_STYLES.salad;
+  if (['pizza', 'burger', 'cheesyrice', 'butterchicken'].includes(r.id)) return COOK_STYLES.bake;
+  return COOK_STYLES.stir;
+}
+
+function loadCookedAlbum() {
+  const saved = loadState(COOKED_ALBUM_KEY, {});
+  return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+}
+
+function recordCookedRecipe(recipeId, stars) {
+  const album = loadCookedAlbum();
+  album[recipeId] = Math.max(Number(album[recipeId] || 0), stars);
+  saveState(COOKED_ALBUM_KEY, album);
+  return album;
+}
 
 let recipe = null;
+let currentTaster = TASTERS[0];
 let stepList = [];
 let stepIdx = 0;
 let stepIngs = []; // all ingredient ids for this cook
@@ -44,16 +110,26 @@ function showRecipes() {
   const cards = document.getElementById('recipe-cards');
   cards.innerHTML = '';
   const avail = available();
+  const album = loadCookedAlbum();
+  const albumEl = document.getElementById('cooked-album');
+  if (albumEl) {
+    const count = Object.keys(album).length;
+    albumEl.textContent =
+      count > 0
+        ? `📖 拿手菜图鉴：已点亮 ${count} / ${RECIPES.length} 道菜`
+        : '📖 做完菜会点亮你的小厨师图鉴哦！';
+  }
 
   RECIPES.forEach((r, i) => {
     const hasAll = r.required.every((id) => avail.includes(id));
     const missing = r.required.filter((id) => !avail.includes(id));
+    const bestStars = album[r.id] || 0;
     const card = document.createElement('div');
     card.className = 'recipe-card ' + (hasAll ? 'available' : 'unavailable');
     card.style.animationDelay = i * 70 + 'ms';
     card.innerHTML = `
       <div class="rc-emoji">${r.emoji}</div>
-      <div class="rc-name">${r.name}</div>
+      <div class="rc-name">${r.name}${bestStars ? ` <span class="rc-badge">${'⭐'.repeat(bestStars)}</span>` : ''}</div>
       <div class="rc-ingredients">必要: ${r.required
         .map((id) => {
           const g = getIngredient(id);
@@ -119,7 +195,7 @@ function renderProgress() {
     d.className = 'progress-dot';
     if (i < stepIdx) d.classList.add('done');
     else if (i === stepIdx) d.classList.add('active');
-    d.textContent = STEP_EMOJI[s];
+    d.textContent = s === 'stir' ? getCookStyle(recipe).stepIcon : STEP_EMOJI[s];
     bar.appendChild(d);
   });
 }
@@ -159,7 +235,7 @@ function renderWash(box, hint) {
   box.innerHTML = `
     <div class="wash-scene">
       <div class="sink">
-        <div class="faucet">🚿</div>
+        <div class="faucet">🚰</div>
         <div class="water-stream"></div>
         <span class="sink-item" id="sink-cur" style="opacity:0"></span>
       </div>
@@ -296,12 +372,14 @@ function doChop() {
 // ----- POT -----
 function renderPot(box, hint) {
   potSet = new Set();
-  hint.textContent = '👆 把食材放进锅里！';
+  const style = getCookStyle(recipe);
+  hint.textContent = style.potHint;
+  const vessel = style.mode === 'stir' ? recipe.pot : style.vessel;
   box.innerHTML = `
     <div class="pot-scene">
-      <div class="stove">
-        <span class="stove-pot">${recipe.pot}</span>
-        <div class="stove-fire"><span>🔥</span><span>🔥</span><span>🔥</span></div>
+      <div class="stove ${style.noFire ? 'no-fire' : ''}">
+        <span class="stove-pot">${vessel}</span>
+        ${style.noFire ? '' : '<div class="stove-fire"><span>🔥</span><span>🔥</span><span>🔥</span></div>'}
         <div class="pot-steam" id="pot-steam"></div>
         <div class="pot-contents" id="pot-contents"></div>
       </div>
@@ -326,6 +404,7 @@ function doPot(id) {
   if (potSet.has(id)) return;
   const el = document.querySelector(`.pot-item[data-id="${id}"]`);
   if (!el) return;
+  const style = getCookStyle(recipe);
   el.classList.add('flying');
   playSound('plop');
   setTimeout(() => {
@@ -336,8 +415,8 @@ function doPot(id) {
     const s = document.createElement('span');
     s.textContent = getIngredient(id).emoji;
     pc.appendChild(s);
-    playSound('sizzle');
-    if (potSet.size >= 2) {
+    if (!style.noFire) playSound('sizzle');
+    if (potSet.size >= 2 && !style.noFire) {
       const steam = document.getElementById('pot-steam');
       if (!steam.children.length) steam.innerHTML = '<span>💨</span><span>💨</span><span>💨</span>';
     }
@@ -350,44 +429,59 @@ function doPot(id) {
   }, 380);
 }
 
-// ----- STIR -----
+// ----- STIR / MIX / BAKE -----
 function renderStir(box, hint) {
   stirProg = 0;
   stirDir = false;
-  hint.textContent = '👆 快速点击翻炒！';
+  const style = getCookStyle(recipe);
+  hint.textContent = style.actionHint;
+  const vessel = style.mode === 'stir' ? recipe.pot : style.vessel;
   box.innerHTML = `
-    <div class="stir-scene">
+    <div class="stir-scene mode-${style.mode}">
       <div class="stir-pot" id="stir-pot">
-        <span class="stir-pot-emoji">${recipe.pot}</span>
-        <span class="stir-spatula" id="spatula">🥄</span>
-        <div class="stir-fire small" id="stir-fire"><span>🔥</span><span>🔥</span><span>🔥</span><span>🔥</span><span>🔥</span></div>
+        <span class="stir-pot-emoji">${vessel}</span>
+        <span class="stir-spatula" id="spatula">${style.tool}</span>
+        ${style.noFire ? '' : '<div class="stir-fire small" id="stir-fire"><span>🔥</span><span>🔥</span><span>🔥</span><span>🔥</span><span>🔥</span></div>'}
         <div class="stir-steam" id="stir-steam">
-          <span style="font-size:1.1rem;animation:steam-rise 1s ease-in-out infinite">💨</span>
-          <span style="font-size:0.9rem;animation:steam-rise 1s ease-in-out infinite .3s">💨</span>
+          ${style.noFire ? '' : '<span style="font-size:1.1rem;animation:steam-rise 1s ease-in-out infinite">💨</span><span style="font-size:0.9rem;animation:steam-rise 1s ease-in-out infinite .3s">💨</span>'}
         </div>
       </div>
-      <div class="stir-label" id="stir-label">翻炒进度</div>
+      <div class="stir-label" id="stir-label">${style.label}</div>
       <div class="progress-bar"><div class="progress-fill" id="stir-fill"></div></div>
     </div>`;
-  document.getElementById('stir-pot').addEventListener('click', doStir);
+  const potEl = document.getElementById('stir-pot');
+  potEl.addEventListener('click', doStir);
+  let lastSwipe = 0;
+  potEl.addEventListener('pointermove', (e) => {
+    if (e.buttons === 0 && e.pointerType === 'mouse') return;
+    const now = performance.now();
+    if (now - lastSwipe > 210) {
+      lastSwipe = now;
+      doStir();
+    }
+  });
 }
 
 function doStir() {
   if (stirProg >= 100) return;
-  stirProg = Math.min(stirProg + 5, 100);
+  const style = getCookStyle(recipe);
+  stirProg = Math.min(stirProg + 10, 100);
   vibrate(12);
 
   stirDir = !stirDir;
-  document.getElementById('spatula').className = 'stir-spatula ' + (stirDir ? 'left' : 'right');
+  const spatula = document.getElementById('spatula');
+  if (spatula) spatula.className = 'stir-spatula ' + (stirDir ? 'left' : 'right');
   const pot = document.getElementById('stir-pot');
   pot.classList.add('stirring');
   setTimeout(() => pot.classList.remove('stirring'), 200);
 
   const fire = document.getElementById('stir-fire');
-  if (stirProg > 60) fire.className = 'stir-fire big';
-  else if (stirProg > 30) fire.className = 'stir-fire medium';
+  if (fire) {
+    if (stirProg > 60) fire.className = 'stir-fire big';
+    else if (stirProg > 30) fire.className = 'stir-fire medium';
+  }
 
-  if (stirProg > 50) {
+  if (!style.noFire && stirProg > 50) {
     document.getElementById('stir-steam').innerHTML = `
       <span style="font-size:1.4rem;animation:steam-rise .7s ease-in-out infinite">💨</span>
       <span style="font-size:1.2rem;animation:steam-rise .7s ease-in-out infinite .2s">💨</span>
@@ -395,43 +489,87 @@ function doStir() {
   }
 
   document.getElementById('stir-fill').style.width = stirProg + '%';
-  if (stirProg % 15 === 0) playSound('sizzle');
+  if (style.mode === 'mix') playSound('note', Math.floor(stirProg / 10));
+  else if (style.mode === 'bake') playSound('note', Math.floor(stirProg / 10));
+  else if (stirProg % 20 === 0) playSound('sizzle');
+  else playSound('pop', Math.floor(stirProg / 15));
 
   const h = document.getElementById('step-hint');
-  if (stirProg < 30) h.textContent = '👆 继续翻炒！加油！';
-  else if (stirProg < 60) h.textContent = '🔥 好香啊！继续！';
-  else if (stirProg < 100) h.textContent = '🔥🔥 快好了！';
+  if (stirProg < 40) h.textContent = style.actionHint;
+  else if (stirProg < 80)
+    h.textContent = style.noFire ? '🥗 拌得越来越均匀啦！' : '🔥 好香啊！继续！';
+  else if (stirProg < 100) h.textContent = '✨ 马上就好啦！';
 
   if (stirProg >= 100) {
-    h.textContent = '✅ 烹饪完成！';
-    document.getElementById('stir-label').textContent = '🎉 熟了！';
-    playSound('fanfare');
-    setTimeout(nextStep, 900);
+    h.textContent = style.doneHint;
+    document.getElementById('stir-label').textContent = style.doneLabel;
+    playSound(style.mode === 'bake' ? 'ding' : 'fanfare');
+    setTimeout(nextStep, 850);
   }
 }
 
 // ----- PLATE -----
 function renderPlate(box, hint) {
-  hint.textContent = '🍽️ 装盘啦！';
+  let garnishes = 0;
+  let served = false;
+  const garnishIcons = [
+    ['🌿', '撒香叶'],
+    ['✨', '撒星光'],
+    ['🚩', '插小旗'],
+  ];
+  hint.textContent = '🍽️ 给美食加上点缀，再端上桌吧！';
   box.innerHTML = `
     <div class="plate-scene">
-      <div class="plate">
+      <div class="plate" id="plate-stage">
         <span class="plate-dish">${recipe.emoji}</span>
+        <div class="plate-garnishes" id="plate-garnishes"></div>
         <div class="plate-sparkles">
           <span class="plate-sparkle" style="top:0;left:10%">✨</span>
           <span class="plate-sparkle" style="top:5%;right:15%;animation-delay:.3s">✨</span>
           <span class="plate-sparkle" style="bottom:10%;left:5%;animation-delay:.6s">⭐</span>
           <span class="plate-sparkle" style="bottom:5%;right:10%;animation-delay:.9s">✨</span>
-          <span class="plate-sparkle" style="top:40%;left:-5%;animation-delay:.2s">⭐</span>
-          <span class="plate-sparkle" style="top:30%;right:-5%;animation-delay:.5s">✨</span>
         </div>
       </div>
+      <div class="garnish-bar" id="garnish-bar">
+        ${garnishIcons
+          .map(
+            ([icon, text], idx) =>
+              `<button class="btn btn-secondary garnish-btn" type="button" data-g="${idx}">${icon} ${text}</button>`,
+          )
+          .join('')}
+      </div>
+      <button class="btn btn-primary serve-btn" id="btn-serve-dish" type="button">🔔 端上桌请大家吃！</button>
     </div>`;
+
   stepIngs.forEach((id) => usedIngredients.add(id));
-  setTimeout(() => {
-    playSound('fanfare');
+  saveGameState(state.money, available());
+
+  const finishServe = () => {
+    if (served) return;
+    served = true;
+    playSound('victory');
     showCelebration();
-  }, 1400);
+  };
+
+  box.querySelectorAll('.garnish-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const idx = Number(btn.dataset.g);
+      const badge = document.createElement('span');
+      badge.className = `plate-garnish g-${idx}`;
+      badge.textContent = garnishIcons[idx][0];
+      document.getElementById('plate-garnishes').appendChild(badge);
+      garnishes += 1;
+      playSound('note', garnishes + 5);
+      if (garnishes === garnishIcons.length) {
+        hint.textContent = '✨ 摆盘太漂亮啦！正在端上桌...';
+        setTimeout(finishServe, 650);
+      }
+    });
+  });
+
+  document.getElementById('btn-serve-dish').addEventListener('click', finishServe);
 }
 
 // ===== CELEBRATION =====
@@ -439,6 +577,28 @@ function showCelebration() {
   document.getElementById('celeb-dish').textContent = recipe.emoji;
   const optUsed = stepIngs.filter((id) => recipe.optional.includes(id)).length;
   const stars = Math.min(optUsed + 1, 3);
+  recordCookedRecipe(recipe.id, stars);
+
+  currentTaster = TASTERS[Math.floor(Math.random() * TASTERS.length)];
+  const animalEl = document.getElementById('taster-animal');
+  const bubbleEl = document.getElementById('taster-bubble');
+  const tasteBtn = document.getElementById('btn-taste');
+  if (animalEl) {
+    animalEl.textContent = currentTaster.emoji;
+    animalEl.classList.remove('eating');
+  }
+  if (bubbleEl) bubbleEl.textContent = `${currentTaster.name}闻到香味跑来啦！`;
+  if (tasteBtn) {
+    tasteBtn.hidden = false;
+    tasteBtn.onclick = () => {
+      playSound('sparkle');
+      if (animalEl) animalEl.classList.add('eating');
+      if (bubbleEl) bubbleEl.textContent = currentTaster.react;
+      tasteBtn.hidden = true;
+      showConfetti(document.body, 28);
+    };
+  }
+
   document.getElementById('celeb-title').textContent = ['不错哦！', '太棒了！', '完美大厨！'][
     stars - 1
   ];
