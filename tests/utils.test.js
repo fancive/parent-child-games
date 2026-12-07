@@ -34,16 +34,28 @@ const sandbox = {
   document: {
     getElementById: () => null,
     head: { appendChild: () => {} },
-    createElement: () => ({
-      id: '',
-      textContent: '',
-      style: { cssText: '' },
-      children: [],
-      appendChild(c) {
-        this.children.push(c);
-      },
-      remove() {},
-    }),
+    createElement: () => {
+      const attrs = {};
+      return {
+        id: '',
+        textContent: '',
+        style: { cssText: '' },
+        children: [],
+        attributes: attrs,
+        setAttribute(k, v) {
+          attrs[k] = String(v);
+        },
+        getAttribute(k) {
+          return k in attrs ? attrs[k] : null;
+        },
+        appendChild(c) {
+          this.children.push(c);
+        },
+        remove() {
+          if (this._parent) this._parent.removeChild(this);
+        },
+      };
+    },
     createDocumentFragment: () => ({
       children: [],
       appendChild(c) {
@@ -262,5 +274,43 @@ describe('showConfetti', () => {
     };
     assert.doesNotThrow(() => showConfetti(container, 3));
     assert.ok(children.length > 0, 'should have appended at least one child');
+  });
+
+  test('preserves non-confetti children across repeated bursts', () => {
+    const nav = { id: 'nav', attributes: {} };
+    const main = { id: 'main', attributes: {} };
+    const overlay = { id: 'celebration-overlay', attributes: {} };
+    const children = [nav, main, overlay];
+    const container = {
+      get children() {
+        return children;
+      },
+      removeChild(c) {
+        const i = children.indexOf(c);
+        if (i >= 0) children.splice(i, 1);
+      },
+      appendChild(frag) {
+        const list = frag.children ? frag.children : [frag];
+        for (const item of list) {
+          item._parent = container;
+          children.push(item);
+        }
+      },
+      querySelectorAll(sel) {
+        if (sel === '[data-pcg-confetti="1"]') {
+          return children.filter((c) => c.attributes && c.attributes['data-pcg-confetti'] === '1');
+        }
+        return [];
+      },
+    };
+
+    showConfetti(container, 40);
+    showConfetti(container, 28);
+
+    assert.ok(children.includes(nav), 'nav must not be removed by confetti cleanup');
+    assert.ok(children.includes(main), 'main must not be removed by confetti cleanup');
+    assert.ok(children.includes(overlay), 'overlay must not be removed by confetti cleanup');
+    const confettiCount = container.querySelectorAll('[data-pcg-confetti="1"]').length;
+    assert.equal(confettiCount, 58, 'should trim excess old confetti down to 30 before adding 28');
   });
 });

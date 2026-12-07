@@ -1,4 +1,4 @@
-const CACHE = 'pcg-v22-game-design-polish';
+const CACHE = 'pcg-v23-round2-polish';
 const ASSETS = [
   './',
   './index.html',

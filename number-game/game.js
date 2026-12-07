@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { Adventure, LEVELS, LENGTH } = window.NumberAdventure;
+  const { Adventure, LEVELS, LENGTH, questions } = window.NumberAdventure;
   const $ = (id) => document.getElementById(id);
   // Keep the existing key so version 1 saves can migrate without losing arithmetic progress.
   const SAVE_KEY = 'pcg-number-adventure-v1';
@@ -14,9 +14,20 @@
   const game = new Adventure(saved);
   const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   let voice = false;
+  let freePlay = false;
+  let practiceRound = null;
   let lastStage = 0;
   let counted = 0;
   let countClicks = 0;
+
+  function activeRound() {
+    return practiceRound || game.progress.round;
+  }
+
+  function activeQuestion() {
+    if (practiceRound) return practiceRound.items[practiceRound.index];
+    return game.question;
+  }
   const STAGE_VISUALS = [
     { icon: '🥕', tenBadge: '10', item: '胡萝卜', unit: '根' },
     { icon: '🍓', tenBadge: '10', item: '草莓', unit: '颗' },
@@ -121,18 +132,37 @@
         $('stages').appendChild(group);
       }
       const complete = index < game.progress.completed;
-      const locked = index > game.progress.completed;
+      const locked = !freePlay && index > game.progress.completed;
       const button = document.createElement('button');
       button.className = 'stage';
       button.dataset.stage = index;
       button.disabled = locked;
-      const label = locked ? '先完成上一站' : complete ? '✓ 已完成 · 再玩一次' : '出发';
+      const label = locked
+        ? '先完成上一站'
+        : complete
+          ? '✓ 已完成 · 再玩一次'
+          : index > game.progress.completed
+            ? '自由试玩'
+            : '出发';
       button.innerHTML = `<span class="stage-icon" aria-hidden="true">${level.icon}</span><span class="stage-number">第 ${index + 1} 关 · ${level.max} 以内</span><strong>${level.name}</strong><small>${level.skill}</small><span class="stage-state">${label}</span>`;
       button.setAttribute(
         'aria-label',
         `第 ${index + 1} 关，${level.max} 以内，${level.name}，${level.skill}，${label}`,
       );
       button.addEventListener('click', () => {
+        if (index > game.progress.completed) {
+          const seed = Math.floor(Math.random() * 4294967296);
+          practiceRound = {
+            stage: index,
+            index: 0,
+            solved: false,
+            items: questions(index, seed),
+          };
+          playSound('bell');
+          renderQuestion();
+          return;
+        }
+        practiceRound = null;
         if (game.progress.round?.stage !== index) game.start(index);
         else if (complete) game.start(index);
         persist();
@@ -365,9 +395,11 @@
     return `${a} ${operation} ${b} ${spoken ? '等于' : '='} ${q.result}`;
   }
   function questionSpeech() {
-    return game.question.unknown
-      ? `${missingEquation(game.question, false, true)}。请找出方框里的数字。`
-      : `${$('story').textContent}${game.question.a} ${game.question.operation === '+' || LEVELS[game.progress.round.stage].kind === 'addition' ? '加' : '减'} ${game.question.b} 等于几？${$('question-title').textContent}`;
+    const q = activeQuestion();
+    const r = activeRound();
+    return q.unknown
+      ? `${missingEquation(q, false, true)}。请找出方框里的数字。`
+      : `${$('story').textContent}${q.a} ${q.operation === '+' || LEVELS[r.stage].kind === 'addition' ? '加' : '减'} ${q.b} 等于几？${$('question-title').textContent}`;
   }
   function hiddenPile(title) {
     const pile = document.createElement('div');
@@ -428,7 +460,7 @@
     $('objects').appendChild(diagram);
   }
   function renderQuestion() {
-    const r = game.progress.round;
+    const r = activeRound();
     if (!r) {
       renderMap();
       return;
@@ -436,7 +468,7 @@
     counted = 0;
     countClicks = 0;
     if ($('recount')) $('recount').hidden = true;
-    const q = game.question;
+    const q = activeQuestion();
     const level = LEVELS[r.stage];
     const visual = STAGE_VISUALS[r.stage] || {
       icon: level.icon,
@@ -447,7 +479,7 @@
     $('play').dataset.tier = String(Math.floor(r.stage / 2));
     setRabbitMood(r.solved ? 'cheer' : 'curious');
     $('stage-name').textContent =
-      `${level.icon} 第 ${r.stage + 1} 关 · ${level.name} · ${level.max} 以内`;
+      `${level.icon} 第 ${r.stage + 1} 关 · ${level.name} · ${level.max} 以内${practiceRound ? ' · 自由试玩' : ''}`;
     $('progress-label').textContent = `${r.index + 1} / ${LENGTH}`;
     $('steps').innerHTML = Array.from(
       { length: LENGTH },
@@ -537,7 +569,17 @@
       button.textContent = value;
       button.setAttribute('aria-label', `答案 ${value}`);
       button.addEventListener('click', () => {
-        const outcome = game.answer(value);
+        let outcome;
+        if (practiceRound) {
+          if (practiceRound.solved) outcome = 'ignored';
+          else if (value !== q.answer) outcome = 'retry';
+          else {
+            practiceRound.solved = true;
+            outcome = 'correct';
+          }
+        } else {
+          outcome = game.answer(value);
+        }
         if (outcome === 'ignored') return;
         if (outcome === 'retry') {
           button.classList.remove('retry');
@@ -550,7 +592,7 @@
             : '再数一数就好啦，点一点物品来帮忙。';
           speak($('feedback').textContent);
         } else {
-          persist();
+          if (!practiceRound) persist();
           playSound('sparkle');
           showCorrect();
         }
@@ -562,7 +604,8 @@
     else speak(questionSpeech());
   }
   function showCorrect(announce = true) {
-    const q = game.question;
+    const q = activeQuestion();
+    const r = activeRound();
     setRabbitMood('cheer');
     for (const button of $('answers').children) {
       button.disabled = true;
@@ -581,7 +624,7 @@
           : `✓ 原来有 ${q.a} 块，拿走 ${q.b} 块，还剩 ${q.result} 块，方框里填 ${q.answer}！`;
       $('count-help').textContent = '把找到的数字放回算式，两边一样多啦！';
     } else {
-      const addition = LEVELS[game.progress.round.stage].kind === 'addition' || q.operation === '+';
+      const addition = LEVELS[r.stage].kind === 'addition' || q.operation === '+';
       $('equation').textContent = `${q.a} ${addition ? '+' : '−'} ${q.b} = ${q.answer}`;
       $('equation').setAttribute(
         'aria-label',
@@ -624,6 +667,20 @@
     });
   }
   $('next').addEventListener('click', () => {
+    if (practiceRound) {
+      if (!practiceRound.solved) return;
+      if (practiceRound.index === LENGTH - 1) {
+        practiceRound = null;
+        playSound('victory');
+        showConfetti(document.body, 32);
+        renderMap();
+      } else {
+        practiceRound.index += 1;
+        practiceRound.solved = false;
+        renderQuestion();
+      }
+      return;
+    }
     if (!game.progress.round) return;
     lastStage = game.progress.round.stage;
     const outcome = game.next();
@@ -631,9 +688,28 @@
     if (outcome === 'complete') renderReward();
     else if (outcome === 'question') renderQuestion();
   });
-  $('to-map').addEventListener('click', () => renderMap());
-  $('reward-map').addEventListener('click', () => renderMap());
-  $('resume').addEventListener('click', () => renderQuestion());
+  $('to-map').addEventListener('click', () => {
+    practiceRound = null;
+    renderMap();
+  });
+  $('reward-map').addEventListener('click', () => {
+    practiceRound = null;
+    renderMap();
+  });
+  $('resume').addEventListener('click', () => {
+    practiceRound = null;
+    renderQuestion();
+  });
+  const parentUnlockBtn = $('parent-unlock');
+  if (parentUnlockBtn) {
+    parentUnlockBtn.addEventListener('click', () => {
+      freePlay = !freePlay;
+      parentUnlockBtn.setAttribute('aria-pressed', String(freePlay));
+      parentUnlockBtn.textContent = `⚙ 家长自由试玩：${freePlay ? '开（全站开放）' : '关'}`;
+      playSound('bell');
+      renderMap(false);
+    });
+  }
   $('continue').addEventListener('click', () => {
     if (game.progress.completed === LEVELS.length) renderMap();
     else {

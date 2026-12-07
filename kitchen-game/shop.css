@@ -531,3 +531,47 @@ body {
     transform: scale(1.06);
   }
 }
+.order-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 12px 6px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff9e6;
+  border: 2px solid #f7d98c;
+  color: #6b4700;
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.order-banner.order-ready {
+  background: #e8f5e9;
+  border-color: #81c784;
+  color: #2e7d32;
+}
+.order-swap-btn {
+  border: none;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #8c5a00;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.shop-item.order-needed {
+  border-color: #66bb6a;
+  box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.25);
+}
+.shop-item.order-needed::before {
+  content: '★';
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 0.78rem;
+  color: #43a047;
+}

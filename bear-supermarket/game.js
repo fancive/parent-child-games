@@ -262,11 +262,30 @@ function nextCustomer() {
   }, 500);
 }
 
+function renderMoneyVisual(price) {
+  const tens = Math.floor(price / 10);
+  const ones = price % 10;
+  const parts = [];
+  for (let i = 0; i < Math.min(tens, 5); i++) {
+    parts.push('<span class="bill-chip">💵10</span>');
+  }
+  if (tens > 5) parts.push(`<span class="bill-chip">💵10×${tens}</span>`);
+  for (let i = 0; i < ones; i++) {
+    parts.push('<span class="coin-chip">🪙</span>');
+  }
+  return parts.join('');
+}
+
 function showPriceSetter() {
   state.phase = 'pricing';
   state.myPrice = state.currentToy.price;
+  const cost = Math.max(1, Math.floor(state.currentToy.price * 0.5));
 
   function renderPriceUI() {
+    const lowHint =
+      state.myPrice < cost
+        ? `<div class="cost-warn">😅 进货花了 ${cost}元，卖贵一点才不亏本哦！</div>`
+        : '';
     renderActions(`
       <div class="price-hint">
         标价 ${state.currentToy.price}元 · 库存 ${state.currentToy.stock}个
@@ -277,6 +296,8 @@ function showPriceSetter() {
         <div class="price-display">${state.myPrice}<small>元</small></div>
         <button class="price-btn plus" data-action="price-up">+</button>
       </div>
+      <div class="money-visual" aria-hidden="true">${renderMoneyVisual(state.myPrice)}</div>
+      ${lowHint}
       <div class="action-buttons">
         <button class="action-btn primary" data-action="confirm-price">
           💬 就卖 ${state.myPrice} 元！

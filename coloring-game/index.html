@@ -50,6 +50,8 @@
             </select></label
           >
           <button id="undo" disabled>↶ 撤销</button><button id="redo" disabled>↷ 重做</button
+          ><button id="prompt-btn" type="button">💡 灵感卡</button
+          ><button id="gallery-btn" type="button">🖼️ 画展墙</button
           ><button id="showcase" type="button">✨ 展示作品</button
           ><button id="clear">重新画</button>
         </div>
@@ -57,6 +59,9 @@
       <aside class="palette" aria-label="选择颜色">
         <h2>我的蜡笔</h2>
         <div id="colors"></div>
+        <button id="rainbow-btn" class="rainbow-btn" type="button" aria-pressed="false">
+          🌈 彩虹魔法笔
+        </button>
         <p id="color-name">正在用：珊瑚红</p>
       </aside>
     </main>
@@ -66,6 +71,13 @@
       <p>只会清空这张画，清空后也可以撤销。</p>
       <form method="dialog">
         <button value="cancel">继续画</button><button value="clear">清空这张</button>
+      </form>
+    </dialog>
+    <dialog id="gallery-dialog" class="gallery-dialog" aria-labelledby="gallery-title">
+      <h2 id="gallery-title">🖼️ 我的小小画展</h2>
+      <div id="gallery-grid" class="gallery-grid"></div>
+      <form method="dialog">
+        <button value="close">回到画桌</button>
       </form>
     </dialog>
     <dialog id="showcase-dialog" class="showcase-dialog" aria-labelledby="showcase-title">

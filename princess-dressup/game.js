@@ -123,12 +123,24 @@ function bounceDoll() {
   setTimeout(() => doll.classList.remove('bounce'), BOUNCE_MS);
 }
 
+let _happyTimer = null;
+
+function flashHappyMood() {
+  renderDoll(state.outfit, state.extraAcc, 'happy');
+  if (_happyTimer) clearTimeout(_happyTimer);
+  _happyTimer = setTimeout(() => {
+    _happyTimer = null;
+    renderDoll(state.outfit, state.extraAcc, 'normal');
+  }, CHEER_MS + 180);
+}
+
 function cheerDoll() {
   const doll = document.getElementById('doll');
   if (!doll) return;
   doll.classList.remove('cheer');
   void doll.offsetWidth;
   doll.classList.add('cheer');
+  flashHappyMood();
   setTimeout(() => doll.classList.remove('cheer'), CHEER_MS);
 }
 
@@ -240,7 +252,7 @@ function renderAlbumModal() {
 
 function exportPhotoPng() {
   const bg = findItem('bg', state.outfit.bg);
-  const dollSvg = buildDollSvg(state.outfit, state.extraAcc);
+  const dollSvg = buildDollSvg(state.outfit, state.extraAcc, 'happy');
   const img = new window.Image();
   img.onload = () => {
     try {
@@ -363,7 +375,7 @@ function onDone() {
   renderStageBg(state.outfit.bg, 'celebrate-doll', 'celebrate-decor');
   const figure = document.getElementById('celebrate-doll-figure');
   if (figure) {
-    figure.innerHTML = buildDollSvg(state.outfit, state.extraAcc);
+    figure.innerHTML = buildDollSvg(state.outfit, state.extraAcc, 'happy');
   }
   const albumBtn = document.getElementById('btn-save-album');
   if (albumBtn) {

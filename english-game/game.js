@@ -28,6 +28,39 @@ let utterance = null;
 let speechTimer = null;
 let speechToken = 0;
 let advanceTimer = null;
+let streak = 0;
+
+function buildParrotSvg(mood = 'ready') {
+  const eyes =
+    mood === 'cheer'
+      ? '<path d="M35 45 Q40 39 45 45 M59 45 Q64 39 69 45" stroke="#2c3e35" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
+      : mood === 'listening'
+        ? '<circle cx="40" cy="44" r="4.6" fill="#2c3e35"/><circle cx="64" cy="44" r="4.6" fill="#2c3e35"/><circle cx="38.5" cy="42.4" r="1.8" fill="#fff"/><circle cx="62.5" cy="42.4" r="1.8" fill="#fff"/><path d="M84 36 Q91 44 84 52" stroke="#f5a623" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="40" cy="44" r="4.2" fill="#2c3e35"/><circle cx="64" cy="44" r="4.2" fill="#2c3e35"/><circle cx="38.8" cy="42.5" r="1.5" fill="#fff"/><circle cx="62.8" cy="42.5" r="1.5" fill="#fff"/>';
+  const wing =
+    mood === 'cheer'
+      ? '<ellipse cx="22" cy="60" rx="12" ry="8" fill="#4aa8d8" transform="rotate(-38 22 60)"/><ellipse cx="82" cy="60" rx="12" ry="8" fill="#f7c948" transform="rotate(38 82 60)"/>'
+      : '<ellipse cx="24" cy="66" rx="10" ry="14" fill="#4aa8d8" transform="rotate(14 24 66)"/><ellipse cx="80" cy="66" rx="10" ry="14" fill="#f7c948" transform="rotate(-14 80 66)"/>';
+  return (
+    '<svg viewBox="0 0 104 94" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M44 17 Q50 5 57 16 Q64 7 66 20 Q55 24 44 17 Z" fill="#ef6b70"/>' +
+    wing +
+    '<ellipse cx="52" cy="56" rx="28" ry="29" fill="#68bf8b" stroke="#2c6348" stroke-width="2.4"/>' +
+    '<ellipse cx="52" cy="66" rx="18" ry="16" fill="#fff9e3"/>' +
+    '<ellipse cx="32" cy="52" rx="5.5" ry="3.4" fill="#f5a5a5" opacity="0.72"/>' +
+    '<ellipse cx="72" cy="52" rx="5.5" ry="3.4" fill="#f5a5a5" opacity="0.72"/>' +
+    eyes +
+    '<path d="M46 51 Q52 47 58 51 Q52 62 46 51 Z" fill="#f5a623" stroke="#9e6210" stroke-width="1.8" stroke-linejoin="round"/>' +
+    '</svg>'
+  );
+}
+
+function setParrotMood(mood) {
+  const el = $('#parrot-buddy');
+  if (!el) return;
+  el.className = `parrot-buddy mood-${mood}`;
+  el.innerHTML = buildParrotSvg(mood);
+}
 
 const escapeHtml = (value) =>
   String(value).replace(
@@ -62,6 +95,8 @@ function cancelSpeech() {
   speechTimer = null;
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   utterance = null;
+  const speaker = $('#speak-word');
+  if (speaker) speaker.classList.remove('speaking');
 }
 
 function cancelAdvance() {
@@ -73,10 +108,11 @@ function scheduleAdvance() {
   cancelAdvance();
   if (document.hidden || !round || round.finished || !round.questions[round.index].solved) return;
   const answeredRound = round;
+  const delayMs = book === 'theme' ? 1850 : 1150;
   advanceTimer = setTimeout(() => {
     advanceTimer = null;
     if (round === answeredRound && !document.hidden) nextQuestion();
-  }, 1000);
+  }, delayMs);
 }
 
 function findVoice() {
@@ -146,12 +182,18 @@ function speak(text) {
     if (token !== speechToken || !message?.isConnected) return;
     clearTimeout(speechTimer);
     speechTimer = setTimeout(failure, 15000);
+    const speaker = $('#speak-word');
+    if (speaker) speaker.classList.add('speaking');
+    setParrotMood('listening');
     message.textContent = '正在朗读… 如果听不到，请检查设备音量，或点“显示单词”。';
     message.classList.remove('warning');
   };
   utterance.onend = () => {
     if (token !== speechToken || !message?.isConnected) return;
     clearTimeout(speechTimer);
+    const speaker = $('#speak-word');
+    if (speaker) speaker.classList.remove('speaking');
+    if (round && !round.questions[round.index]?.solved) setParrotMood('ready');
     message.textContent = '还想听一遍？再点喇叭就好。';
     scheduleAdvance();
   };
@@ -201,7 +243,8 @@ function renderHome() {
     .map((entry, index) => {
       const number = index + 1;
       const available = number <= state.ranges[book];
-      return `<button type="button" class="map-node" data-unit="${number}" aria-pressed="${unit === number}" aria-label="第 ${number} 单元 ${entry.title}${available ? '' : '，不在当前复习范围'}" ${available ? '' : 'disabled'}><span class="landmark" aria-hidden="true">${LANDMARKS[index].icon}<span class="unit-number">${number}</span></span><span class="landmark-name">${entry.title}</span></button>`;
+      const earned = state.stickers.includes(`${book}-${number}`);
+      return `<button type="button" class="map-node ${earned ? 'has-sticker' : ''}" data-unit="${number}" aria-pressed="${unit === number}" aria-label="第 ${number} 单元 ${entry.title}${earned ? '，已收集贴纸' : ''}${available ? '' : '，不在当前复习范围'}" ${available ? '' : 'disabled'}><span class="landmark" aria-hidden="true">${LANDMARKS[index].icon}<span class="unit-number">${number}</span>${earned ? `<span class="node-sticker">${LANDMARKS[index].sticker}</span>` : ''}</span><span class="landmark-name">${entry.title}</span></button>`;
     })
     .join('');
   $('#selection-kicker').textContent = `${BOOKS[book].english}`;
@@ -232,6 +275,8 @@ function startRound(review = false) {
     return;
   }
   lastSticker = null;
+  streak = 0;
+  if (typeof playSound === 'function') playSound('bell');
   $('#explore-panel').hidden = true;
   $('#intro').hidden = true;
   $('#sticker-album').hidden = true;
@@ -272,8 +317,10 @@ function renderQuestion() {
     book === 'phonics'
       ? `<div class="phonics-picture" role="img" aria-label="${target.label}">${target.picture}</div><p class="phonics-label">${target.label}</p><div class="word-blocks" aria-label="空格，加上词尾 ${target.rime}"><span class="word-block blank" id="onset-block">_</span><span class="word-block plus" aria-hidden="true">+</span><span class="word-block">${target.rime}</span></div>`
       : '';
+  const streakTag =
+    streak >= 2 ? `<span class="streak-pill" aria-live="polite">✨ 连对 ${streak} 题！</span>` : '';
   $('#play-section').innerHTML =
-    `<div class="play-top"><button type="button" class="exit-round" id="exit-round">← 回小岛</button><div class="round-position"><div class="progress-dots">${progress}</div><span>第 ${round.index + 1} / ${round.questions.length} 题</span></div></div><div class="question-card"><p class="eyebrow">${BOOKS[book].activity} · 第 ${target.unit} 单元${round.review ? ' · 错题重练' : ''}</p><h2 id="question-title" tabindex="-1">${instruction}</h2><p class="question-subtitle">${subtitle}</p><button type="button" class="speak-button" id="speak-word"><span aria-hidden="true">🔊</span> 听一听</button><p id="speech-message" class="speech-message" role="status"></p><button type="button" class="hint-button" id="show-hint" aria-expanded="${hintVisible}" aria-controls="word-hint">${hintVisible ? '收起单词' : '显示单词 / 小提示'}</button><div id="word-hint" class="word-hint" ${hintVisible ? '' : 'hidden'}><span lang="en">${escapeHtml(target.word)}</span><small>${target.label}</small></div>${phonicsPicture}<div class="${book === 'theme' ? 'picture-options' : 'letter-options'}" role="group" aria-label="${book === 'theme' ? '选择图片' : '选择开头字母'}">${question.options.map((option) => `<button type="button" class="answer-option" data-answer="${option.value}" aria-label="${option.label}">${book === 'theme' ? `<span class="picture" aria-hidden="true">${option.picture}</span><span class="option-label">${option.label}</span>` : `<span lang="en">${option.label}</span>`}</button>`).join('')}</div><p id="answer-feedback" class="answer-feedback" role="status" aria-live="polite">慢慢来，准备好了就选一个。</p><div id="sentence-reward" class="sentence-reward" hidden></div></div>`;
+    `<div class="play-top"><button type="button" class="exit-round" id="exit-round">← 回小岛</button><div class="round-position"><div class="progress-dots">${progress}</div><span>第 ${round.index + 1} / ${round.questions.length} 题</span></div></div><div class="question-card"><div class="buddy-row"><div id="parrot-buddy" class="parrot-buddy mood-ready" aria-hidden="true">${buildParrotSvg('ready')}</div>${streakTag}</div><p class="eyebrow">${BOOKS[book].activity} · 第 ${target.unit} 单元${round.review ? ' · 错题重练' : ''}</p><h2 id="question-title" tabindex="-1">${instruction}</h2><p class="question-subtitle">${subtitle}</p><button type="button" class="speak-button" id="speak-word"><span aria-hidden="true">🔊</span> 听一听</button><p id="speech-message" class="speech-message" role="status"></p><button type="button" class="hint-button" id="show-hint" aria-expanded="${hintVisible}" aria-controls="word-hint">${hintVisible ? '收起单词' : '显示单词 / 小提示'}</button><div id="word-hint" class="word-hint" ${hintVisible ? '' : 'hidden'}><span lang="en">${escapeHtml(target.word)}</span><small>${target.label}</small></div>${phonicsPicture}<div class="${book === 'theme' ? 'picture-options' : 'letter-options'}" role="group" aria-label="${book === 'theme' ? '选择图片' : '选择开头字母'}">${question.options.map((option) => `<button type="button" class="answer-option" data-answer="${option.value}" aria-label="${option.label}">${book === 'theme' ? `<span class="picture" aria-hidden="true">${option.picture}</span><span class="option-label">${option.label}</span>` : `<span lang="en">${option.label}</span>`}</button>`).join('')}</div><p id="answer-feedback" class="answer-feedback" role="status" aria-live="polite">慢慢来，准备好了就选一个。</p><div id="sentence-reward" class="sentence-reward" hidden></div><button type="button" class="button secondary advance-now" id="advance-now" hidden>下一题 →</button></div>`;
   $('#question-title').focus({ preventScroll: true });
   updateVoiceStatus();
 }
@@ -297,6 +344,9 @@ function chooseAnswer(value) {
   const feedback = $('#answer-feedback');
   feedback.classList.toggle('retry', result.result === 'retry');
   if (result.result === 'retry') {
+    streak = 0;
+    if (typeof playSound === 'function') playSound('gentleNo');
+    setParrotMood('encourage');
     feedback.textContent =
       book === 'theme' ? '差一点点！再听一次，换一张图试试。' : '差一点点！再听一次，换一块试试。';
     const remaining = [...document.querySelectorAll('[data-answer]')].find(
@@ -305,6 +355,9 @@ function chooseAnswer(value) {
     remaining?.focus({ preventScroll: true });
     return;
   }
+  streak = question.attempts === 1 ? streak + 1 : 1;
+  if (typeof playSound === 'function') playSound('pop', Math.min(streak, 11));
+  setParrotMood('cheer');
   feedback.textContent = `找到了！${question.target.word}，${question.target.label}。${question.attempts > 1 ? '试一试，就会啦！' : '真棒！'}`;
   if (book === 'phonics') {
     $('#onset-block').textContent = question.target.onset;
@@ -315,8 +368,13 @@ function chooseAnswer(value) {
       `<span lang="en">${escapeHtml(sentence)}</span><button type="button" id="speak-sentence" ${findVoice() ? '' : 'disabled'}>🔊 读一句</button>`;
     $('#sentence-reward').hidden = false;
   }
-  feedback.textContent +=
-    round.index === round.questions.length - 1 ? ' 马上收集贴纸！' : ' 马上开始下一题。';
+  const isLast = round.index === round.questions.length - 1;
+  feedback.textContent += isLast ? ' 马上收集贴纸！' : ' 马上开始下一题。';
+  const advBtn = $('#advance-now');
+  if (advBtn) {
+    advBtn.textContent = isLast ? '去领贴纸 →' : '下一题 →';
+    advBtn.hidden = false;
+  }
   scheduleAdvance();
 }
 
@@ -345,6 +403,8 @@ function renderFinish() {
   $('#play-section').innerHTML =
     `<div class="finish-card"><p class="eyebrow">A LITTLE ADVENTURE, A BIG SMILE</p><div class="reward-sticker" role="img" aria-label="本轮收集的贴纸">${lastSticker?.icon ?? '🌈'}</div><h2 id="question-title" tabindex="-1">本轮全部完成，真了不起！</h2><p>${total} 道题都完成啦，${firstTry} 道一次就找对。<br>${lastSticker?.isNew ? `收到了第 ${lastSticker.unit} 单元的新贴纸！` : '又为小岛添了一份快乐！'}${remaining ? `<br>还有 ${remaining} 个词可以慢慢再练。` : '<br>这一片的错题都复习好啦。'}</p><div class="finish-actions"><button type="button" class="button primary" id="play-again">再玩一轮 →</button><button type="button" class="button secondary" id="finish-home">带贴纸回小岛</button>${remaining ? '<button type="button" class="button secondary" id="finish-review">再练练错题</button>' : ''}</div><p>错题重练时，一次答对的词会从错题本移走。</p></div>`;
   $('#question-title').focus({ preventScroll: true });
+  if (typeof playSound === 'function') playSound('victory');
+  if (typeof showConfetti === 'function') showConfetti(document.body, 38);
 }
 
 function goHome() {
@@ -361,11 +421,13 @@ document.addEventListener('click', (event) => {
   if (!button || button.disabled) return;
   if (button.dataset.book) {
     cancelSpeech();
+    if (typeof playSound === 'function') playSound('note', 4);
     book = button.dataset.book;
     unit = 1;
     renderHome();
   } else if (button.dataset.unit) {
     unit = Number(button.dataset.unit);
+    if (typeof playSound === 'function') playSound('note', unit);
     renderHome();
     $('#start-round').focus({ preventScroll: true });
     $('.departure-card').scrollIntoView({ block: 'nearest', behavior: 'auto' });
@@ -391,6 +453,9 @@ document.addEventListener('click', (event) => {
         break;
       case 'speak-sentence':
         speak(sentenceFor(round.questions[round.index].target));
+        break;
+      case 'advance-now':
+        nextQuestion();
         break;
       case 'show-hint':
         hintVisible = !hintVisible;

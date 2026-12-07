@@ -255,7 +255,14 @@ function _pcgEnsureConfettiStyle() {
  */
 function showConfetti(container, count = 30) {
   _pcgEnsureConfettiStyle();
-  while (container.children.length > 30) container.removeChild(container.firstChild);
+  if (typeof container.querySelectorAll === 'function') {
+    const existing = container.querySelectorAll('[data-pcg-confetti="1"]');
+    for (let i = 0; i < existing.length - 30; i++) {
+      existing[i].remove();
+    }
+  } else {
+    while (container.children.length > 30) container.removeChild(container.firstChild);
+  }
   const colors = [
     '#FF6B6B',
     '#4ECDC4',
@@ -270,6 +277,7 @@ function showConfetti(container, count = 30) {
 
   for (let i = 0; i < count; i++) {
     const el = document.createElement('div');
+    if (typeof el.setAttribute === 'function') el.setAttribute('data-pcg-confetti', '1');
     const dur = +(1.5 + Math.random() * 2).toFixed(2);
     const delay = +(Math.random() * 0.5).toFixed(2);
     el.style.cssText =

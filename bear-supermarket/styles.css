@@ -1055,3 +1055,38 @@ body {
   opacity: 0.55;
   cursor: default;
 }
+
+.money-visual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 2px 0 6px;
+  min-height: 24px;
+}
+
+.bill-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #e8f5e9;
+  border: 1px solid #81c784;
+  color: #2e7d32;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.coin-chip {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.cost-warn {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-dark);
+  margin-bottom: 6px;
+}

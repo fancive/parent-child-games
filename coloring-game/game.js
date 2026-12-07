@@ -37,6 +37,25 @@
   let color = colors[0][1];
   let tool = 'fill';
   let active = null;
+  let rainbowMode = false;
+  let rainbowStep = 0;
+  const RAINBOW_HEXES = [
+    '#ef6b70',
+    '#f5a34d',
+    '#f5d65b',
+    '#a5cc65',
+    '#79c8e6',
+    '#a28ad2',
+    '#f2b6cf',
+  ];
+  const PARENT_PROMPTS = [
+    '💡 亲子合作：爸爸妈妈涂左边，宝贝涂右边！',
+    '💡 色彩小挑战：试试只用 3 种颜色完成这幅画！',
+    '💡 故事时间：把天空或背景涂成夜晚，猜猜小伙伴在干嘛？',
+    '💡 创意大变身：给主角换上现实里没见过的奇幻颜色吧！',
+    '💡 自由加画：切到「✎ 自由画」，给画里添上一位新朋友！',
+  ];
+  let promptIndex = -1;
   const bgLabels = {
     garden: '天空',
     cat: '小房间',
@@ -441,8 +460,9 @@
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
     const pos = point(e);
+    const strokeColor = rainbowMode ? RAINBOW_HEXES[rainbowStep++ % RAINBOW_HEXES.length] : color;
     const stroke = {
-      color,
+      color: strokeColor,
       width: Number(document.querySelector('#size').value),
       d: `M${pos} L${pos}`,
     };
@@ -496,6 +516,9 @@
     button.setAttribute('aria-pressed', String(hex === color));
     button.addEventListener('click', () => {
       color = hex;
+      rainbowMode = false;
+      const rb = document.querySelector('#rainbow-btn');
+      if (rb) rb.setAttribute('aria-pressed', 'false');
       playSound('note', idx);
       document
         .querySelectorAll('#colors button')
@@ -586,6 +609,70 @@
     showConfetti(document.body, 36);
   });
   document.querySelector('#showcase-save').addEventListener('click', exportPng);
+  const rainbowBtn = document.querySelector('#rainbow-btn');
+  if (rainbowBtn) {
+    rainbowBtn.addEventListener('click', () => {
+      rainbowMode = !rainbowMode;
+      rainbowBtn.setAttribute('aria-pressed', String(rainbowMode));
+      if (rainbowMode) {
+        playSound('sparkle');
+        selectTool('brush');
+        document.querySelector('#color-name').textContent = '正在用：🌈 彩虹魔法笔（每笔变色！）';
+      } else {
+        playSound('return');
+        const current = colors.find((c) => c[1] === color);
+        document.querySelector('#color-name').textContent =
+          `正在用：${current ? current[0] : '珊瑚红'}`;
+      }
+    });
+  }
+  const promptBtn = document.querySelector('#prompt-btn');
+  if (promptBtn) {
+    promptBtn.addEventListener('click', () => {
+      promptIndex = (promptIndex + 1) % PARENT_PROMPTS.length;
+      document.querySelector('#hint').textContent = PARENT_PROMPTS[promptIndex];
+      playSound('ding');
+    });
+  }
+  const galleryBtn = document.querySelector('#gallery-btn');
+  const galleryDialog = document.querySelector('#gallery-dialog');
+  const galleryGrid = document.querySelector('#gallery-grid');
+  if (galleryBtn && galleryDialog && galleryGrid) {
+    galleryBtn.addEventListener('click', () => {
+      finish();
+      galleryGrid.replaceChildren();
+      pages.forEach(([id, emoji, label], idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `gallery-card ${hasArtwork(id) ? 'done' : ''}`;
+        const p = book.pages[id];
+        const fillCount = Object.values(p.fills).filter(
+          (hex) => hex && hex.toLowerCase() !== '#ffffff',
+        ).length;
+        const swatches = Array.from(
+          new Set([
+            ...Object.values(p.fills).filter((hex) => hex && hex.toLowerCase() !== '#ffffff'),
+            ...p.strokes.map((s) => s.color),
+          ]),
+        )
+          .slice(0, 6)
+          .map((hex) => `<span class="g-dot" style="background:${hex}"></span>`)
+          .join('');
+        card.innerHTML =
+          `<span class="g-emoji">${emoji}</span>` +
+          `<strong>${label}</strong>` +
+          `<small>${hasArtwork(id) ? `已涂 ${fillCount} 处 · ${p.strokes.length} 笔` : '等你来画'}</small>` +
+          `<div class="g-swatches">${swatches}</div>`;
+        card.addEventListener('click', () => {
+          galleryDialog.close();
+          document.querySelectorAll('#pages button')[idx]?.click();
+        });
+        galleryGrid.append(card);
+      });
+      playSound('bell');
+      galleryDialog.showModal();
+    });
+  }
   const sfxBtn = document.querySelector('#sfx');
   if (sfxBtn) {
     const syncSfx = () => {

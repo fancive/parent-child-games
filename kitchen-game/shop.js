@@ -1,5 +1,39 @@
 let money = STARTING_MONEY;
 let cart = [];
+const ORDER_ANIMALS = [
+  ['🐰', '小兔'],
+  ['🐻', '小熊'],
+  ['🐱', '小猫'],
+  ['🐼', '熊猫'],
+];
+let orderIdx = Math.floor(Math.random() * RECIPES.length);
+let orderAnimal = ORDER_ANIMALS[Math.floor(Math.random() * ORDER_ANIMALS.length)];
+
+function renderOrderBanner() {
+  const banner = document.getElementById('order-banner');
+  const textEl = document.getElementById('order-text');
+  const target = RECIPES[orderIdx % RECIPES.length];
+  if (!target) return;
+  const ready = target.required.every((id) => cart.includes(id));
+  if (banner && textEl) {
+    banner.classList[ready ? 'add' : 'remove']('order-ready');
+    const needIcons = target.required
+      .map((id) => {
+        const g = getIngredient(id);
+        return `${cart.includes(id) ? '✅' : ''}${g.emoji}${g.name}`;
+      })
+      .join(' + ');
+    textEl.textContent = ready
+      ? `🎉 ${orderAnimal[0]} ${orderAnimal[1]}想吃的 ${target.emoji}${target.name} 买齐啦！`
+      : `${orderAnimal[0]} ${orderAnimal[1]}想吃 ${target.emoji}${target.name}：${needIcons}`;
+  }
+  if (typeof document.querySelectorAll === 'function') {
+    document.querySelectorAll('.shop-item').forEach((el) => {
+      const id = el.dataset.id;
+      el.classList.toggle('order-needed', !cart.includes(id) && target.required.includes(id));
+    });
+  }
+}
 
 // ===== SHELVES =====
 function buildShelves() {
@@ -209,6 +243,7 @@ function clearSuggestedItems() {
 }
 
 function updateGoHomeBtn() {
+  renderOrderBanner();
   const btn = document.getElementById('btn-go-home');
   const hint = document.getElementById('shop-hint');
   btn.disabled = cart.length === 0;
@@ -355,6 +390,15 @@ function flashClass(id, cls, ms) {
   updateGoHomeBtn();
 
   document.getElementById('btn-go-home').addEventListener('click', goHome);
+  const swapBtn = document.getElementById('btn-swap-order');
+  if (swapBtn) {
+    swapBtn.addEventListener('click', () => {
+      orderIdx = (orderIdx + 1) % RECIPES.length;
+      orderAnimal = ORDER_ANIMALS[(ORDER_ANIMALS.indexOf(orderAnimal) + 1) % ORDER_ANIMALS.length];
+      playSound('bell');
+      renderOrderBanner();
+    });
+  }
   document.getElementById('btn-recipe').addEventListener('click', openRecipeBook);
   document.getElementById('btn-rb-close').addEventListener('click', closeRecipeBook);
   document.getElementById('recipe-book-overlay').addEventListener('click', (e) => {

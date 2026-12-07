@@ -43,7 +43,7 @@ function findItem(cat, id) {
 }
 
 // Assemble the full doll SVG for a given outfit, back-to-front.
-function buildDollSvg(outfit, extraAcc = []) {
+function buildDollSvg(outfit, extraAcc = [], mood = 'normal') {
   const hair = findItem('hair', outfit.hair);
   const hairAcc = findItem('hairAcc', outfit.hairAcc);
   const dress = findItem('dress', outfit.dress);
@@ -61,6 +61,18 @@ function buildDollSvg(outfit, extraAcc = []) {
     .map((item) => item.svg)
     .join('');
 
+  const bodySvg =
+    mood === 'happy'
+      ? BODY_SVG.replace(
+          /<g class="doll-eyes">[\s\S]*?<\/g>/,
+          '<g class="doll-eyes-happy">' +
+            '<path d="M120,141 Q133,125 146,141" stroke="#5B4A57" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+            '<path d="M174,141 Q187,125 200,141" stroke="#5B4A57" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+            '</g>',
+        )
+      : BODY_SVG;
+  const hairAccTransform = outfit.hair === 'h_bun' ? ' transform="translate(0,-16)"' : '';
+
   return (
     '<svg class="doll-svg" viewBox="0 0 320 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="小公主">' +
     '<g class="layer-wingsBack">' +
@@ -69,7 +81,7 @@ function buildDollSvg(outfit, extraAcc = []) {
     '<g class="layer-hairBack">' +
     (hair ? hair.back : '') +
     '</g>' +
-    BODY_SVG +
+    bodySvg +
     '<g class="layer-shoes">' +
     (shoes ? shoes.svg : '') +
     '</g>' +
@@ -82,16 +94,16 @@ function buildDollSvg(outfit, extraAcc = []) {
     '<g class="layer-hairFront">' +
     (hair ? hair.front : '') +
     '</g>' +
-    '<g class="layer-hairAcc">' +
+    `<g class="layer-hairAcc"${hairAccTransform}>` +
     (hairAcc ? hairAcc.svg : '') +
     '</g>' +
     '</svg>'
   );
 }
 
-function renderDoll(outfit, extraAcc = []) {
+function renderDoll(outfit, extraAcc = [], mood = 'normal') {
   const el = document.getElementById('doll');
-  if (el) el.innerHTML = buildDollSvg(outfit, extraAcc);
+  if (el) el.innerHTML = buildDollSvg(outfit, extraAcc, mood);
 }
 
 // ---- Illustrated stage scenes -------------------------------------------
