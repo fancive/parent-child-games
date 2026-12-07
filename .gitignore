@@ -4,6 +4,7 @@ Thumbs.db
 
 # Dependencies
 node_modules/
+_site/
 
 # Agent / orchestrator state
 .agent/

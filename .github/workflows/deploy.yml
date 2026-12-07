@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Build & verify static site
+        run: npm run build
+
   deploy:
     needs: check
     environment:

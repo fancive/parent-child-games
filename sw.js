@@ -1,4 +1,4 @@
-const CACHE = 'pcg-v23-round2-polish';
+const CACHE = 'pcg-v24-vercel-build';
 const ASSETS = [
   './',
   './index.html',
