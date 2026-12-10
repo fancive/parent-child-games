@@ -761,6 +761,17 @@
     }
   });
   $('read').addEventListener('click', () => speak(questionSpeech(), true));
+  const rabbitBuddy = $('rabbit-buddy');
+  if (rabbitBuddy) {
+    rabbitBuddy.addEventListener('click', () => {
+      playSound('pop', 5);
+      setRabbitMood('cheer');
+      setTimeout(() => {
+        const cur = activeRound();
+        if (cur && !cur.solved) setRabbitMood('curious');
+      }, 650);
+    });
+  }
   window.addEventListener('pagehide', () => {
     if (canSpeak) window.speechSynthesis.cancel();
   });

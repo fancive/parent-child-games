@@ -1,4 +1,5 @@
 // shared/utils.js — cross-game utilities for parent-child-games
+/* exported isSoundEnabled, setSoundEnabled, toggleSound, vibrate, playSound, showConfetti, debounceClick, saveState, loadState */
 
 // ===== AUDIO =====
 const _PCG_SOUND_KEY = 'sound_enabled';
@@ -237,9 +238,40 @@ function playSound(type, step = 0) {
 }
 
 // ===== CONFETTI =====
+function _pcgPrefersReducedMotion() {
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+function _pcgHasConfettiKeyframe() {
+  try {
+    if (typeof document === 'undefined' || !document.styleSheets) return false;
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch (e) {
+        continue;
+      }
+      if (!rules) continue;
+      for (const rule of rules) {
+        if (rule.name === 'pcgConfettiFall') return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
 function _pcgEnsureConfettiStyle() {
   try {
-    if (document.getElementById('_pcg_confetti_style')) return;
+    if (document.getElementById('_pcg_confetti_style') || _pcgHasConfettiKeyframe()) return;
     const s = document.createElement('style');
     s.id = '_pcg_confetti_style';
     s.textContent =
@@ -250,10 +282,12 @@ function _pcgEnsureConfettiStyle() {
 
 /**
  * Spawn falling confetti pieces inside a container element.
+ * Respects prefers-reduced-motion: reduce.
  * @param {HTMLElement} container - DOM element to append confetti into
  * @param {number} [count=30] - Number of confetti pieces to create
  */
 function showConfetti(container, count = 30) {
+  if (!container || _pcgPrefersReducedMotion()) return;
   _pcgEnsureConfettiStyle();
   if (typeof container.querySelectorAll === 'function') {
     const existing = container.querySelectorAll('[data-pcg-confetti="1"]');

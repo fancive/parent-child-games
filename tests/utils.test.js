@@ -313,4 +313,23 @@ describe('showConfetti', () => {
     const confettiCount = container.querySelectorAll('[data-pcg-confetti="1"]').length;
     assert.equal(confettiCount, 58, 'should trim excess old confetti down to 30 before adding 28');
   });
+
+  test('skips spawning confetti when prefers-reduced-motion is enabled', () => {
+    const children = [];
+    const container = {
+      get children() {
+        return children;
+      },
+      appendChild(frag) {
+        children.push(frag);
+      },
+    };
+    sandbox.matchMedia = () => ({ matches: true });
+    try {
+      showConfetti(container, 12);
+      assert.equal(children.length, 0);
+    } finally {
+      delete sandbox.matchMedia;
+    }
+  });
 });

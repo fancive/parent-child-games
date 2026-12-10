@@ -33,6 +33,7 @@ export default [
         Error: 'readonly',
         performance: 'readonly',
         CustomEvent: 'readonly',
+        URL: 'readonly',
         // Cross-file globals (shared via <script> tags)
         playSound: 'readonly',
         isSoundEnabled: 'readonly',
@@ -52,6 +53,8 @@ export default [
         saveGameState: 'readonly',
         loadGameState: 'readonly',
         clearGameState: 'readonly',
+        saveKitchenOrder: 'readonly',
+        loadKitchenOrder: 'readonly',
         navigateTo: 'readonly',
         STARTING_MONEY: 'readonly',
         NAV_FADE_DURATION: 'readonly',

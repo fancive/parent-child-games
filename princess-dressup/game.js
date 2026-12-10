@@ -11,35 +11,87 @@ const ALBUM_MAX = 8;
 const INVITATIONS = [
   {
     id: 'ice_ball',
+    title: '冰雪舞会邀请函',
     text: '💌 冰雪舞会邀请函：试试穿上「冰雪蓝纱裙」再戴上「小皇冠」吧！',
+    steps: [
+      { label: '冰雪蓝纱裙', done: (o) => o.dress === 'd_ice' },
+      { label: '小皇冠', done: (o) => o.hairAcc === 'ha_crown' },
+    ],
     check: (o) => o.dress === 'd_ice' && o.hairAcc === 'ha_crown',
   },
   {
     id: 'garden_picnic',
+    title: '花园野餐邀请函',
     text: '💌 花园野餐邀请函：去「阳光花园」戴上「小红花」或背上「蝴蝶翅膀」吧！',
+    steps: [
+      { label: '阳光花园', done: (o) => o.bg === 'bg_garden' },
+      {
+        label: '小红花或蝴蝶翅膀',
+        done: (o, accs) => o.hairAcc === 'ha_flower' || accs.includes('a_wings'),
+      },
+    ],
     check: (o, accs) =>
       o.bg === 'bg_garden' && (o.hairAcc === 'ha_flower' || accs.includes('a_wings')),
   },
   {
     id: 'star_party',
+    title: '星空派对邀请函',
     text: '💌 星空派对邀请函：换上「紫色星空裙」，再拿一根「魔法棒」吧！',
+    steps: [
+      { label: '紫色星空裙', done: (o) => o.dress === 'd_star' },
+      { label: '魔法棒', done: (o, accs) => accs.includes('a_wand') },
+    ],
     check: (o, accs) => o.dress === 'd_star' && accs.includes('a_wand'),
   },
   {
     id: 'rainbow_day',
+    title: '彩虹出游邀请函',
     text: '💌 彩虹出游邀请函：选「彩虹天空」背景，再挑一个闪亮发饰吧！',
+    steps: [
+      { label: '彩虹天空', done: (o) => o.bg === 'bg_rainbow' },
+      { label: '闪亮发饰', done: (o) => Boolean(o.hairAcc) },
+    ],
     check: (o) => o.bg === 'bg_rainbow' && Boolean(o.hairAcc),
+  },
+  {
+    id: 'royal_ball',
+    title: '金色舞会邀请函',
+    text: '💌 金色舞会邀请函：来到「舞会」现场，戴上「珍珠项链」或穿上「水晶鞋」吧！',
+    steps: [
+      { label: '舞会背景', done: (o) => o.bg === 'bg_ball' },
+      {
+        label: '珍珠项链或水晶鞋',
+        done: (o, accs) => accs.includes('a_pearl') || o.shoes === 's_crystal',
+      },
+    ],
+    check: (o, accs) => o.bg === 'bg_ball' && (accs.includes('a_pearl') || o.shoes === 's_crystal'),
+  },
+  {
+    id: 'fairy_tea',
+    title: '精灵茶话会邀请函',
+    text: '💌 精灵茶话会：换上「薄荷绿花边裙」或「黄色小雏菊裙」，再背上「小挎包」或「蝴蝶翅膀」！',
+    steps: [
+      { label: '薄荷裙或雏菊裙', done: (o) => o.dress === 'd_mint' || o.dress === 'd_daisy' },
+      {
+        label: '小挎包或蝴蝶翅膀',
+        done: (o, accs) => accs.includes('a_bag') || accs.includes('a_wings'),
+      },
+    ],
+    check: (o, accs) =>
+      (o.dress === 'd_mint' || o.dress === 'd_daisy') &&
+      (accs.includes('a_bag') || accs.includes('a_wings')),
   },
 ];
 
 // ==================== GAME STATE ====================
-let state = {
+const state = {
   screen: 'welcome',
   activeCat: 'hair',
   outfit: { ...PRINCESS_DEFAULT_OUTFIT },
   extraAcc: [],
   inviteIdx: -1,
   inviteSolved: false,
+  solvedInvites: [],
 };
 
 // ==================== PURE LOGIC ====================
@@ -172,6 +224,20 @@ function renderWelcomePreview() {
   }
 }
 
+function loadSolvedInvites() {
+  if (typeof loadState !== 'function') return [];
+  const saved = loadState('princess_invites', []);
+  if (!Array.isArray(saved)) return [];
+  const valid = new Set(INVITATIONS.map((inv) => inv.id));
+  return Array.from(new Set(saved.filter((id) => valid.has(id))));
+}
+
+function formatInvitationBanner(inv, matched, solvedCount, totalCount) {
+  if (!matched) return inv.text;
+  const progressNote = solvedCount > 0 ? `（已完成 ${solvedCount}/${totalCount}）` : '';
+  return `✨ 太棒啦！你完成了「${inv.title}」${progressNote}！`;
+}
+
 function renderInvitation() {
   const banner = document.getElementById('invite-banner');
   const textEl = document.getElementById('invite-text');
@@ -181,10 +247,26 @@ function renderInvitation() {
     return;
   }
   const inv = INVITATIONS[state.inviteIdx % INVITATIONS.length];
+  const accs = getWornAccessories();
   banner.hidden = false;
-  const matched = inv.check(state.outfit, getWornAccessories());
+  const matched = inv.check(state.outfit, accs);
   banner.classList.toggle('matched', matched);
-  textEl.textContent = matched ? `✨ 太棒啦！你完成了「${inv.text.slice(2, 10)}」！` : inv.text;
+  if (matched) {
+    textEl.textContent = formatInvitationBanner(
+      inv,
+      true,
+      state.solvedInvites.length,
+      INVITATIONS.length,
+    );
+  } else {
+    const chips = (inv.steps || [])
+      .map((step) => {
+        const ok = step.done(state.outfit, accs);
+        return `<span class="invite-chip${ok ? ' done' : ''}">${ok ? '✅' : '⬜'} ${step.label}</span>`;
+      })
+      .join('');
+    textEl.innerHTML = `<span class="invite-lead">💌 ${inv.title}：</span><span class="invite-chips">${chips}</span>`;
+  }
 }
 
 function checkInvitation() {
@@ -193,6 +275,10 @@ function checkInvitation() {
   const matched = inv.check(state.outfit, getWornAccessories());
   if (matched && !state.inviteSolved) {
     state.inviteSolved = true;
+    if (!state.solvedInvites.includes(inv.id)) {
+      state.solvedInvites.push(inv.id);
+      saveState('princess_invites', state.solvedInvites);
+    }
     playSound('victory');
     cheerDoll();
     spawnSparkles(SPARKLE_COUNT + 4);
@@ -201,6 +287,14 @@ function checkInvitation() {
     state.inviteSolved = false;
   }
   renderInvitation();
+}
+
+function syncAlbumButton() {
+  const btn = document.getElementById('btn-album');
+  if (!btn) return;
+  const count = loadAlbum().length;
+  btn.innerHTML = count > 0 ? `👑 <span class="album-count">${count}</span>` : '👑';
+  btn.setAttribute('aria-label', count > 0 ? `公主纪念册（已收藏 ${count} 套）` : '公主纪念册');
 }
 
 function loadAlbum() {
@@ -222,6 +316,7 @@ function saveToAlbum() {
   const filtered = album.filter((item) => JSON.stringify(item) !== sig);
   filtered.unshift(entry);
   saveState('princess_album', filtered.slice(0, ALBUM_MAX));
+  syncAlbumButton();
   playSound('sparkle');
   const btn = document.getElementById('btn-save-album');
   if (btn) {
@@ -271,7 +366,44 @@ function exportPhotoPng() {
       grad.addColorStop(1, gradColors[1]);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 40, 40, 560, 910);
+
+      // Soft keepsake sparkles & golden double frame
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      [
+        [88, 120, 8],
+        [548, 150, 10],
+        [102, 420, 6],
+        [534, 480, 7],
+        [96, 780, 9],
+        [544, 740, 6],
+      ].forEach(([sx, sy, sr]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.strokeStyle = 'rgba(255, 253, 247, 0.9)';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+      ctx.strokeStyle = '#f2c86b';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+      ctx.restore();
+
+      ctx.drawImage(img, 40, 34, 560, 910);
+
+      // Keepsake footer ribbon
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.9)';
+      ctx.fillRect(140, 946, 360, 48);
+      ctx.strokeStyle = '#f2c86b';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(140, 946, 360, 48);
+      ctx.fillStyle = '#7d4471';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✨ 小公主换装纪念照 ✨', canvas.width / 2, 970);
+
       const link = document.createElement('a');
       link.download = '小公主换装纪念照.png';
       link.href = canvas.toDataURL('image/png');
@@ -421,7 +553,9 @@ function onTrayClick(e) {
 function initDressup() {
   state.outfit = sanitizeOutfit(loadState('princess_outfit', PRINCESS_DEFAULT_OUTFIT));
   state.extraAcc = sanitizeExtraAcc(loadState('princess_extra_acc', []), state.outfit.acc);
+  state.solvedInvites = loadSolvedInvites();
   renderWelcomePreview();
+  syncAlbumButton();
 
   document
     .getElementById('btn-start-dressup')
@@ -501,6 +635,7 @@ function initDressup() {
         const album = loadAlbum();
         album.splice(Number(del.dataset.del), 1);
         saveState('princess_album', album);
+        syncAlbumButton();
         playSound('return');
         renderAlbumModal();
       }
@@ -520,6 +655,25 @@ function initDressup() {
         spawnSparkles();
       }, 450),
     );
+  }
+
+  const celebrateOverlay = document.getElementById('celebrate');
+  if (celebrateOverlay) {
+    celebrateOverlay.addEventListener('click', (e) => {
+      if (e.target === celebrateOverlay) hideCelebrate();
+    });
+  }
+  if (albumOverlay) {
+    albumOverlay.addEventListener('click', (e) => {
+      if (e.target === albumOverlay) albumOverlay.hidden = true;
+    });
+  }
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (celebrateOverlay && !celebrateOverlay.hidden) hideCelebrate();
+      if (albumOverlay && !albumOverlay.hidden) albumOverlay.hidden = true;
+    });
   }
 }
 

@@ -890,6 +890,7 @@ footer {
   height: 66px;
   flex-shrink: 0;
   margin: 0 auto;
+  cursor: pointer;
   transition: transform 0.25s ease;
 }
 

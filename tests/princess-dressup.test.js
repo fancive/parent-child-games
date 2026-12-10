@@ -56,6 +56,8 @@ vm.runInContext(
     _s.PRINCESS_OPTIONAL = PRINCESS_OPTIONAL;
     _s.sanitizeOutfit = sanitizeOutfit;
     _s.buildRandomOutfit = buildRandomOutfit;
+    _s.INVITATIONS = INVITATIONS;
+    _s.formatInvitationBanner = formatInvitationBanner;
   })(this);`,
   sandbox,
 );
@@ -68,6 +70,8 @@ const {
   PRINCESS_OPTIONAL,
   sanitizeOutfit,
   buildRandomOutfit,
+  INVITATIONS,
+  formatInvitationBanner,
 } = sandbox;
 
 const CAT = Object.fromEntries(PRINCESS_CATEGORIES.map((c) => [c.key, c]));
@@ -76,14 +80,10 @@ describe('categories', () => {
   test('the six expected categories exist and are non-empty', () => {
     // Array.from builds the array in this realm (PRINCESS_CATEGORIES is a
     // cross-realm vm array whose prototype differs from a plain literal's).
-    assert.deepEqual(Array.from(PRINCESS_CATEGORIES, (c) => c.key), [
-      'hair',
-      'hairAcc',
-      'dress',
-      'shoes',
-      'acc',
-      'bg',
-    ]);
+    assert.deepEqual(
+      Array.from(PRINCESS_CATEGORIES, (c) => c.key),
+      ['hair', 'hairAcc', 'dress', 'shoes', 'acc', 'bg'],
+    );
     for (const c of PRINCESS_CATEGORIES) {
       assert.ok(c.items.length > 0, `category ${c.key} is empty`);
       assert.ok(c.label, `category ${c.key} missing label`);
@@ -229,5 +229,22 @@ describe('praises', () => {
   test('has at least four praise phrases', () => {
     assert.ok(PRINCESS_PRAISES.length >= 4);
     for (const p of PRINCESS_PRAISES) assert.ok(typeof p === 'string' && p.length > 0);
+  });
+});
+
+describe('invitations', () => {
+  test('all invitations have explicit titles, step checklists, and clean completion banners', () => {
+    assert.ok(INVITATIONS.length >= 6);
+    for (const inv of INVITATIONS) {
+      assert.ok(inv.id && inv.title && inv.text);
+      assert.equal(typeof inv.check, 'function');
+      assert.ok(Array.isArray(inv.steps) && inv.steps.length === 2, `${inv.id} missing steps`);
+      for (const step of inv.steps) {
+        assert.ok(step.label && typeof step.done === 'function');
+      }
+      const msg = formatInvitationBanner(inv, true, 2, INVITATIONS.length);
+      assert.ok(msg.includes(`「${inv.title}」`), `unexpected banner: ${msg}`);
+      assert.ok(!msg.includes('「 '), 'title must not have a leading space');
+    }
   });
 });

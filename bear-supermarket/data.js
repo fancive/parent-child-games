@@ -1,4 +1,5 @@
 // ==================== GAME DATA ====================
+/* exported TOYS, CUSTOMERS, BUDGET_RANGES, GREETINGS, WANT_PHRASES, AFFORDABLE_PHRASES, CANT_AFFORD_PHRASES, ACCEPT_PHRASES, LEAVE_PHRASES, COUNTER_RESPONSE, PERSONALITY_LINES, SHOP_DECORS */
 const TOYS = [
   { id: 1, emoji: '🧸', name: '泰迪熊', price: 15, stock: 3, maxStock: 3 },
   { id: 2, emoji: '🚗', name: '小汽车', price: 8, stock: 5, maxStock: 5 },

@@ -74,6 +74,7 @@ function recordCookedRecipe(recipeId, stars) {
 }
 
 let recipe = null;
+let cookSession = 0;
 let currentTaster = TASTERS[0];
 let stepList = [];
 let stepIdx = 0;
@@ -111,6 +112,7 @@ function showRecipes() {
   cards.innerHTML = '';
   const avail = available();
   const album = loadCookedAlbum();
+  const friendOrder = typeof loadKitchenOrder === 'function' ? loadKitchenOrder() : null;
   const albumEl = document.getElementById('cooked-album');
   if (albumEl) {
     const count = Object.keys(album).length;
@@ -124,10 +126,13 @@ function showRecipes() {
     const hasAll = r.required.every((id) => avail.includes(id));
     const missing = r.required.filter((id) => !avail.includes(id));
     const bestStars = album[r.id] || 0;
+    const isOrdered = friendOrder && friendOrder.recipeId === r.id;
     const card = document.createElement('div');
-    card.className = 'recipe-card ' + (hasAll ? 'available' : 'unavailable');
+    card.className =
+      'recipe-card ' + (hasAll ? 'available' : 'unavailable') + (isOrdered ? ' is-ordered' : '');
     card.style.animationDelay = i * 70 + 'ms';
     card.innerHTML = `
+      ${isOrdered ? `<div class="rc-order-tag">${friendOrder.animalEmoji} ${friendOrder.animalName}点的菜！</div>` : ''}
       <div class="rc-emoji">${r.emoji}</div>
       <div class="rc-name">${r.name}${bestStars ? ` <span class="rc-badge">${'⭐'.repeat(bestStars)}</span>` : ''}</div>
       <div class="rc-ingredients">必要: ${r.required
@@ -150,12 +155,14 @@ function showRecipes() {
 }
 
 function backToRecipes() {
+  cookSession += 1;
   recipe = null;
   showRecipes();
 }
 
 // ===== COOKING STEPS =====
 function selectRecipe(r) {
+  cookSession += 1;
   recipe = r;
   const avail = available();
   stepIngs = [...r.required, ...r.optional.filter((id) => avail.includes(id))];
@@ -278,7 +285,9 @@ function doWash(id) {
   }
 
   el.classList.add('washing');
+  const session = cookSession;
   setTimeout(() => {
+    if (session !== cookSession) return;
     washedSet.add(id);
     el.classList.remove('washing', 'dirty');
     el.classList.add('washed');
@@ -287,7 +296,9 @@ function doWash(id) {
     const h = document.getElementById('step-hint');
     if (!left) {
       h.textContent = '✅ 全部洗好啦！';
-      setTimeout(nextStep, 700);
+      setTimeout(() => {
+        if (session === cookSession) nextStep();
+      }, 700);
     } else h.textContent = `👆 还有 ${left} 个要洗！`;
   }, 550);
 }
@@ -354,7 +365,10 @@ function doChop() {
     chopCnt = 0;
     if (cutIdx >= cutList.length) {
       document.getElementById('step-hint').textContent = '✅ 全部切好啦！';
-      setTimeout(nextStep, 700);
+      const session = cookSession;
+      setTimeout(() => {
+        if (session === cookSession) nextStep();
+      }, 700);
     } else {
       const next = getIngredient(cutList[cutIdx]);
       item.textContent = next.emoji;
@@ -407,7 +421,9 @@ function doPot(id) {
   const style = getCookStyle(recipe);
   el.classList.add('flying');
   playSound('plop');
+  const session = cookSession;
   setTimeout(() => {
+    if (session !== cookSession) return;
     potSet.add(id);
     el.classList.remove('flying');
     el.classList.add('added');
@@ -424,7 +440,9 @@ function doPot(id) {
     const h = document.getElementById('step-hint');
     if (!left) {
       h.textContent = '✅ 全部放进去啦！';
-      setTimeout(nextStep, 700);
+      setTimeout(() => {
+        if (session === cookSession) nextStep();
+      }, 700);
     } else h.textContent = `👆 还有 ${left} 个食材！`;
   }, 380);
 }
@@ -504,7 +522,10 @@ function doStir() {
     h.textContent = style.doneHint;
     document.getElementById('stir-label').textContent = style.doneLabel;
     playSound(style.mode === 'bake' ? 'ding' : 'fanfare');
-    setTimeout(nextStep, 850);
+    const session = cookSession;
+    setTimeout(() => {
+      if (session === cookSession) nextStep();
+    }, 850);
   }
 }
 
@@ -564,7 +585,10 @@ function renderPlate(box, hint) {
       playSound('note', garnishes + 5);
       if (garnishes === garnishIcons.length) {
         hint.textContent = '✨ 摆盘太漂亮啦！正在端上桌...';
-        setTimeout(finishServe, 650);
+        const session = cookSession;
+        setTimeout(() => {
+          if (session === cookSession) finishServe();
+        }, 650);
       }
     });
   });
@@ -579,7 +603,17 @@ function showCelebration() {
   const stars = Math.min(optUsed + 1, 3);
   recordCookedRecipe(recipe.id, stars);
 
-  currentTaster = TASTERS[Math.floor(Math.random() * TASTERS.length)];
+  const friendOrder = typeof loadKitchenOrder === 'function' ? loadKitchenOrder() : null;
+  const matchedOrder = friendOrder && friendOrder.recipeId === recipe.id;
+  if (matchedOrder) {
+    currentTaster = {
+      emoji: friendOrder.animalEmoji,
+      name: friendOrder.animalName,
+      react: `哇！正是我最想吃的${recipe.name}，太幸福啦！💖`,
+    };
+  } else {
+    currentTaster = TASTERS[Math.floor(Math.random() * TASTERS.length)];
+  }
   const animalEl = document.getElementById('taster-animal');
   const bubbleEl = document.getElementById('taster-bubble');
   const tasteBtn = document.getElementById('btn-taste');
@@ -587,7 +621,11 @@ function showCelebration() {
     animalEl.textContent = currentTaster.emoji;
     animalEl.classList.remove('eating');
   }
-  if (bubbleEl) bubbleEl.textContent = `${currentTaster.name}闻到香味跑来啦！`;
+  if (bubbleEl) {
+    bubbleEl.textContent = matchedOrder
+      ? `${currentTaster.name}开心跑来：我点的${recipe.name}做好啦！`
+      : `${currentTaster.name}闻到香味跑来啦！`;
+  }
   if (tasteBtn) {
     tasteBtn.hidden = false;
     tasteBtn.onclick = () => {

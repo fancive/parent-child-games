@@ -61,6 +61,25 @@ body {
 .recipe-card.available {
   border-color: var(--c-green);
 }
+.recipe-card.is-ordered {
+  position: relative;
+  border-color: #f0a830;
+  background: linear-gradient(180deg, #fffdf5 0%, #fff4d6 100%);
+  box-shadow:
+    0 4px 0 #e6b85c,
+    0 8px 18px rgba(217, 151, 27, 0.16);
+}
+.rc-order-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffefc2;
+  border: 1.5px solid #e6b24c;
+  color: #8f4e0c;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
 .recipe-card.unavailable {
   opacity: 0.45;
   cursor: not-allowed;

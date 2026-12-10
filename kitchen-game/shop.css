@@ -747,8 +747,29 @@ body {
   margin-top: 3px;
 }
 
+.rb-card {
+  cursor: pointer;
+}
+
 .rb-card.can-make {
   border-color: #66bb6a;
   border-left: 5px solid #43a047;
   background: #f6fdf5;
+}
+
+.rb-card.is-order-target {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+}
+
+.rb-target-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 0.72rem;
+  font-weight: 800;
+  vertical-align: middle;
 }

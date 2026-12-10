@@ -1162,6 +1162,52 @@ body {
   font-size: 14px;
 }
 
+.invite-lead {
+  font-weight: 800;
+  margin-right: 4px;
+}
+
+.invite-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+.invite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #ecc6df;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b4363;
+}
+
+.invite-chip.done {
+  background: #eaf8ee;
+  border-color: #7cc98b;
+  color: #2f6e3f;
+}
+
+.album-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f5b942;
+  color: #5b3b09;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .welcome-decor .wd,
   .welcome-halo,

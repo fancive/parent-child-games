@@ -555,6 +555,8 @@ footer span {
   position: relative;
   width: 45px;
   height: 45px;
+  padding: 0;
+  background: transparent;
   display: grid;
   place-items: center;
   border: 2px dashed #dfd2aa;
@@ -570,6 +572,13 @@ footer span {
   background: #fffdf5;
   transform: rotate(-6deg);
   box-shadow: 0 2px 0 #d9bb6b;
+  transition: transform 0.16s ease;
+}
+.sticker.collected:not(:disabled) {
+  cursor: pointer;
+}
+.sticker.collected:not(:disabled):hover {
+  transform: rotate(0deg) scale(1.08);
 }
 .sticker small {
   position: absolute;
@@ -1282,6 +1291,7 @@ footer span {
   width: 64px;
   height: 58px;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .parrot-buddy svg {

@@ -458,6 +458,7 @@ body {
 }
 
 .mobile-toy-chip.highlight {
+  cursor: pointer;
   border-color: #e69516;
   background: #fff5cc;
   box-shadow: 0 0 0 2px rgba(245, 188, 62, 0.35);
@@ -1273,12 +1274,70 @@ body {
   }
 }
 
+.action-btn-spaced {
+  margin-top: 6px;
+}
+
+.stock-low-warn {
+  color: var(--red);
+  font-weight: 800;
+}
+
+.neg-round-pill {
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--brown-medium);
+  background: rgba(255, 253, 245, 0.9);
+  border: 1.5px solid #e3c89c;
+  border-radius: 999px;
+  padding: 3px 12px;
+  width: fit-content;
+  margin: 0 auto 8px;
+}
+
+.counter-prompt {
+  font-size: 0.875rem;
+  color: var(--brown-light);
+  margin: 4px 0;
+  text-align: center;
+  font-weight: 700;
+}
+
+.nodeal-card {
+  text-align: center;
+  padding: 16px;
+  animation: msgAppear 0.4s ease-out;
+}
+
+.nodeal-text {
+  font-size: 1rem;
+  color: var(--brown-light);
+  font-weight: 700;
+}
+
+.toy-card.handed,
+.mobile-toy-chip.handed {
+  border-color: var(--green-dark);
+  background: #edf9ee;
+  box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.25);
+}
+
+button.idle-bear {
+  background: none;
+  border: 0;
+  padding: 6px;
+  cursor: pointer;
+  line-height: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .welcome-bear,
   .idle-bear,
   .chat-msg,
   .toy-display,
-  .deal-celebration {
+  .deal-celebration,
+  .nodeal-card {
     animation: none;
   }
 

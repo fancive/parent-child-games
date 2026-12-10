@@ -64,6 +64,8 @@ const {
   saveGameState,
   loadGameState,
   clearGameState,
+  saveKitchenOrder,
+  loadKitchenOrder,
   navigateTo,
 } = sandbox;
 
@@ -151,6 +153,28 @@ describe('clearGameState', () => {
     assert.equal(sandbox.localStorage.getItem('pcg_kitchen-money'), null);
     assert.equal(sandbox.localStorage.getItem('pcg_kitchen-cart'), null);
     assert.equal(sandbox.localStorage.getItem('pcg_kitchen-back-to-shop'), null);
+  });
+});
+
+describe('saveKitchenOrder / loadKitchenOrder', () => {
+  beforeEach(() => {
+    sandbox.localStorage.clear();
+  });
+
+  test('persists valid friend orders and clears them on clearGameState', () => {
+    saveKitchenOrder({ recipeId: 'pizza', animalEmoji: '🐰', animalName: '小兔' });
+    const loaded = loadKitchenOrder();
+    assert.equal(loaded.recipeId, 'pizza');
+    assert.equal(loaded.animalEmoji, '🐰');
+    assert.equal(loaded.animalName, '小兔');
+
+    clearGameState();
+    assert.equal(loadKitchenOrder(), null);
+  });
+
+  test('rejects unknown recipe ids safely', () => {
+    saveKitchenOrder({ recipeId: 'nonexistent', animalEmoji: '🐰', animalName: '小兔' });
+    assert.equal(loadKitchenOrder(), null);
   });
 });
 

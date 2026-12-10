@@ -1,4 +1,4 @@
-const CACHE = 'pcg-v25-ui-redesign';
+const CACHE = 'pcg-v26-storybook-polish';
 const ASSETS = [
   './',
   './index.html',
@@ -68,28 +68,33 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Stale-while-revalidate: serve cached immediately, fetch fresh in background
+// Stale-while-revalidate for same-origin GET requests, with reliable offline navigation fallback
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const reqUrl = new URL(e.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
 
   e.respondWith(
     caches.open(CACHE).then((cache) =>
       cache.match(e.request).then((cached) => {
-        const fetchPromise = fetch(e.request)
-          .then((response) => {
-            if (response.ok) {
-              cache.put(e.request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached);
+        const networkFetch = fetch(e.request).then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            cache.put(e.request, response.clone());
+          }
+          return response;
+        });
 
-        // For navigation requests, show offline page if both cache and network fail
-        if (e.request.mode === 'navigate') {
-          return cached || fetchPromise.catch(() => cache.match('./offline.html'));
+        if (cached) {
+          // Revalidate in background without causing unhandled rejection when offline
+          networkFetch.catch(() => {});
+          return cached;
         }
 
-        return cached || fetchPromise;
+        if (e.request.mode === 'navigate') {
+          return networkFetch.catch(() => cache.match('./offline.html'));
+        }
+
+        return networkFetch;
       }),
     ),
   );

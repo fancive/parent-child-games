@@ -122,9 +122,11 @@ test('home, offline cache and published artifact include every game resource', (
   const home = readFileSync(new URL('index.html', root), 'utf8');
   const sw = readFileSync(new URL('sw.js', root), 'utf8');
   const workflow = readFileSync(new URL('.github/workflows/deploy.yml', root), 'utf8');
+  const buildScript = readFileSync(new URL('scripts/build-site.mjs', root), 'utf8');
   assert.match(home, /href="number-game\/index.html"/);
   assert.doesNotMatch(home, /数字冒险 - 即将上线/);
-  assert.match(workflow, /cp -r number-game _site\//);
+  assert.match(workflow, /npm run build/);
+  assert.match(buildScript, /'number-game'/);
   for (const name of ['index.html', 'styles.css', 'model.js', 'game.js']) {
     assert.ok(sw.includes(`'./number-game/${name}'`));
     assert.ok(existsSync(new URL(`number-game/${name}`, root)));

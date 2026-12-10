@@ -1,4 +1,5 @@
 // ==================== PRINCESS DRESS-UP DATA ====================
+/* exported PRINCESS_HAIR, PRINCESS_HAIRACC, PRINCESS_DRESS, PRINCESS_SHOES, PRINCESS_ACC, PRINCESS_BG, PRINCESS_CATEGORIES, PRINCESS_DEFAULT_OUTFIT, PRINCESS_PRAISES */
 // All wearable items are storybook-outlined SVG fragments drawn in the shared
 // doll coordinate system: viewBox="0 0 320 520". Anchors:
 //   head circle center (160,128) r~68 · eyes (133,138)/(187,138)

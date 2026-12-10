@@ -39,8 +39,20 @@ function startBikeRide() {
 
   // Road stars
   const page = document.querySelector('.page');
+  const starCountEl = document.getElementById('ride-star-count');
   const starEmojis = ['⭐', '🌟', '💫'];
   const stars = [];
+  let collectedStars = 0;
+
+  function updateStarHud() {
+    if (!starCountEl) return;
+    starCountEl.textContent =
+      collectedStars >= 5 ? '🌟 5 / 5 全部收集啦！' : `⭐ ${collectedStars} / 5`;
+    starCountEl.classList.remove('pop');
+    void starCountEl.offsetWidth;
+    starCountEl.classList.add('pop');
+  }
+
   for (let i = 0; i < 5; i++) {
     const s = document.createElement('div');
     s.className = 'road-star';
@@ -51,11 +63,25 @@ function startBikeRide() {
     s.addEventListener('click', () => {
       if (!s.classList.contains('collected')) {
         s.classList.add('collected');
-        playSound('bell');
+        collectedStars += 1;
+        playSound('note', collectedStars + 3);
+        updateStarHud();
       }
     });
     page.appendChild(s);
     stars.push({ el: s, initPct });
+  }
+
+  const bikerBtn = document.getElementById('biker-btn');
+  if (bikerBtn) {
+    bikerBtn.addEventListener('click', () => {
+      playSound('ding');
+      const note = document.createElement('span');
+      note.className = 'bike-note';
+      note.textContent = '♪';
+      bikerBtn.appendChild(note);
+      setTimeout(() => note.remove(), 650);
+    });
   }
 
   const vw = window.innerWidth;

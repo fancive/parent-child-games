@@ -42,6 +42,10 @@
     </nav>
 
     <main class="page" aria-label="骑车回家动画">
+      <div class="ride-hud" role="status" aria-live="polite">
+        <span class="ride-star-pill" id="ride-star-count">⭐ 0 / 5</span>
+        <span class="ride-tip">点路上的星星和小自行车！</span>
+      </div>
       <div class="sky-layer parallax-layer" id="sky-layer"></div>
       <div class="building-layer parallax-layer">
         <div class="building-strip" id="building-strip"></div>
@@ -55,10 +59,10 @@
       <div class="marker" id="marker-end">
         <span id="home-icon">🏠</span><span class="marker-label">我的家</span>
       </div>
-      <div class="biker">
-        <div class="biker-body">🚲</div>
-        <div class="shopping-bag">🛍️</div>
-      </div>
+      <button class="biker" id="biker-btn" type="button" aria-label="按自行车铃铛">
+        <span class="biker-body">🚲</span>
+        <span class="shopping-bag" aria-hidden="true">🛍️</span>
+      </button>
     </main>
 
     <script src="../shared/utils.js"></script>

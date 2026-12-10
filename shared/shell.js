@@ -1,4 +1,5 @@
 // shared/shell.js — unified parent-child navigation shell & global sound toggle
+/* exported syncSoundButtons, initPcgShell */
 
 const _PCG_ICON_SOUND_ON =
   '<svg class="pcg-sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -63,6 +64,16 @@ function initPcgShell() {
         syncSoundButtons(next);
         if (next && typeof playSound === 'function') {
           playSound('ding');
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-pcg-reload]').forEach((btn) => {
+      if (btn.getAttribute('data-pcg-bound') === 'true') return;
+      btn.setAttribute('data-pcg-bound', 'true');
+      btn.addEventListener('click', () => {
+        if (typeof window !== 'undefined' && window.location && window.location.reload) {
+          window.location.reload();
         }
       });
     });

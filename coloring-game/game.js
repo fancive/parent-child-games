@@ -65,6 +65,9 @@
     castle: '天空',
   };
   let detailsLayer = null;
+  let activeSvgTarget = svg;
+  let activeSceneId = pageId;
+  let activeInteractive = true;
   function element(tag, attrs = {}) {
     const node = document.createElementNS(ns, tag);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
@@ -88,11 +91,11 @@
       stroke: '#52616b',
       'stroke-width': 4,
       'stroke-linejoin': 'round',
-      fill: id ? book.pages[pageId].fills[id] || '#ffffff' : 'none',
+      fill: id ? book.pages[activeSceneId].fills[id] || '#ffffff' : 'none',
       ...attrs,
     });
-    if (id) bindRegion(node, id, name);
-    svg.append(node);
+    if (id && activeInteractive) bindRegion(node, id, name);
+    activeSvgTarget.append(node);
   }
   function detail(tag, attrs) {
     const node = element(tag, {
@@ -102,7 +105,7 @@
       fill: 'none',
       ...attrs,
     });
-    (detailsLayer || svg).append(node);
+    (detailsLayer || activeSvgTarget).append(node);
   }
   function eye(cx, cy, r) {
     detail('circle', { cx, cy, r, fill: '#52616b', stroke: 'none' });
@@ -114,11 +117,36 @@
       stroke: 'none',
     });
   }
+  function nextActiveColor() {
+    if (!rainbowMode) return color;
+    const hex = RAINBOW_HEXES[rainbowStep % RAINBOW_HEXES.length];
+    rainbowStep += 1;
+    return hex;
+  }
+  const celebratedPages = new Set();
+  function checkSceneCompletion() {
+    if (pageId === 'blank' || celebratedPages.has(pageId)) return;
+    const regions = Array.from(svg.querySelectorAll('[data-region]')).filter(
+      (n) => n.dataset.region !== 'bg',
+    );
+    if (!regions.length) return;
+    const allFilled = regions.every((n) => {
+      const val = book.pages[pageId].fills[n.dataset.region];
+      return val && val.toLowerCase() !== '#ffffff';
+    });
+    if (allFilled) {
+      celebratedPages.add(pageId);
+      playSound('sparkle');
+      document.querySelector('#hint').textContent =
+        '✨ 太棒啦！所有小伙伴都穿上漂亮颜色啦，点「✨ 展示作品」裱进画框看看吧！';
+    }
+  }
   function fill(id) {
     if (tool === 'brush') return;
+    const fillHex = tool === 'erase' ? '#ffffff' : nextActiveColor();
     if (
       book.change(pageId, (p) => {
-        p.fills[id] = tool === 'erase' ? '#ffffff' : color;
+        p.fills[id] = fillHex;
       })
     ) {
       const target = svg.querySelector(`[data-region="${id}"]`);
@@ -138,18 +166,25 @@
       }
       save();
       updatePageBadges();
+      if (tool !== 'erase') checkSceneCompletion();
     }
   }
-  function render() {
+  function renderSceneInto(targetSvg, targetPageId, interactive) {
+    activeSvgTarget = targetSvg;
+    activeSceneId = targetPageId;
+    activeInteractive = interactive;
     const bgRect = element('rect', {
       width: 720,
       height: 520,
-      fill: bgLabels[pageId] ? book.pages[pageId].fills.bg || '#ffffff' : '#ffffff',
+      fill: bgLabels[targetPageId] ? book.pages[targetPageId].fills.bg || '#ffffff' : '#ffffff',
     });
-    if (bgLabels[pageId]) bindRegion(bgRect, 'bg', bgLabels[pageId]);
-    svg.replaceChildren(bgRect);
-    detailsLayer = element('g', { id: 'details', 'pointer-events': 'none' });
-    if (pageId === 'garden') {
+    if (bgLabels[targetPageId] && interactive) bindRegion(bgRect, 'bg', bgLabels[targetPageId]);
+    targetSvg.replaceChildren(bgRect);
+    detailsLayer = element('g', {
+      ...(interactive ? { id: 'details' } : {}),
+      'pointer-events': 'none',
+    });
+    if (targetPageId === 'garden') {
       shape(
         'path',
         { d: 'M35 438 Q180 357 340 435 Q535 364 685 440 L685 495 L35 495 Z' },
@@ -184,7 +219,7 @@
         shape('circle', { cx: x, cy: y, r: 30 }, `${prefix}-center`, '花心');
         detail('path', { d: `M${x - 12} ${y + 6} Q${x} ${y + 20} ${x + 12} ${y + 6}` });
       }
-    } else if (pageId === 'cat') {
+    } else if (targetPageId === 'cat') {
       shape('ellipse', { cx: 360, cy: 454, rx: 215, ry: 35 }, 'rug', '小地毯');
       shape(
         'path',
@@ -210,7 +245,7 @@
       });
       shape('circle', { cx: 159, cy: 389, r: 37 }, 'ball', '毛线球');
       detail('path', { d: 'M139 358 Q187 383 151 425 M124 386 Q160 366 190 398' });
-    } else if (pageId === 'rocket') {
+    } else if (targetPageId === 'rocket') {
       shape(
         'ellipse',
         { cx: 140, cy: 140, rx: 91, ry: 21, transform: 'rotate(-25 140 140)' },
@@ -239,7 +274,7 @@
           id,
           '小星星',
         );
-    } else if (pageId === 'dinosaur') {
+    } else if (targetPageId === 'dinosaur') {
       shape('ellipse', { cx: 360, cy: 467, rx: 310, ry: 31 }, 'dinosaur-grass', '恐龙脚下的草地');
       shape(
         'path',
@@ -283,7 +318,7 @@
       eye(576, 187, 8);
       detail('path', { d: 'M555 225 Q583 243 608 219', 'stroke-linecap': 'round' });
       shape('circle', { cx: 114, cy: 100, r: 43 }, 'dinosaur-sun', '太阳');
-    } else if (pageId === 'ocean') {
+    } else if (targetPageId === 'ocean') {
       shape(
         'path',
         {
@@ -314,7 +349,7 @@
       );
       shape('path', { d: 'M493 454 Q523 391 553 454Z' }, 'shell', '小贝壳');
       detail('path', { d: 'M507 441 L523 405 L539 442 M523 405 L523 454' });
-    } else if (pageId === 'castle') {
+    } else if (targetPageId === 'castle') {
       shape(
         'path',
         {
@@ -375,12 +410,18 @@
       shape('circle', { cx: 611, cy: 91, r: 40 }, 'castle-sun', '太阳');
     }
     const strokes = element('g', {
-      id: 'strokes',
+      ...(interactive ? { id: 'strokes' } : {}),
       'pointer-events': 'none',
-      ...(bgLabels[pageId] ? { 'stroke-opacity': '0.88' } : {}),
+      ...(bgLabels[targetPageId] ? { 'stroke-opacity': '0.88' } : {}),
     });
-    for (const stroke of book.pages[pageId].strokes) strokes.append(strokeNode(stroke));
-    svg.append(strokes, detailsLayer);
+    for (const stroke of book.pages[targetPageId].strokes) strokes.append(strokeNode(stroke));
+    targetSvg.append(strokes, detailsLayer);
+    activeSvgTarget = svg;
+    activeSceneId = pageId;
+    activeInteractive = true;
+  }
+  function render() {
+    renderSceneInto(svg, pageId, true);
     updateButtons();
   }
   function strokeNode(s) {
@@ -439,10 +480,12 @@
       .setAttribute('pointer-events', tool === 'erase' ? 'stroke' : 'none');
   }
   function point(e) {
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return '360.0 260.0';
     const p = svg.createSVGPoint();
     p.x = e.clientX;
     p.y = e.clientY;
-    const result = p.matrixTransform(svg.getScreenCTM().inverse());
+    const result = p.matrixTransform(ctm.inverse());
     return `${Math.max(0, Math.min(720, result.x)).toFixed(1)} ${Math.max(0, Math.min(520, result.y)).toFixed(1)}`;
   }
   svg.addEventListener('pointerdown', (e) => {
@@ -460,7 +503,7 @@
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
     const pos = point(e);
-    const strokeColor = rainbowMode ? RAINBOW_HEXES[rainbowStep++ % RAINBOW_HEXES.length] : color;
+    const strokeColor = nextActiveColor();
     const stroke = {
       color: strokeColor,
       width: Number(document.querySelector('#size').value),
@@ -601,6 +644,10 @@
     finish();
     const clone = svg.cloneNode(true);
     clone.removeAttribute('id');
+    clone.querySelectorAll('[tabindex]').forEach((el) => {
+      el.removeAttribute('tabindex');
+      el.removeAttribute('role');
+    });
     clone.classList.add('alive-art', `alive-${pageId}`);
     showcaseFrame.replaceChildren(clone);
     showcaseCaption.textContent = SHOWCASE_LINES[pageId] || SHOWCASE_LINES.blank;
@@ -616,8 +663,9 @@
       rainbowBtn.setAttribute('aria-pressed', String(rainbowMode));
       if (rainbowMode) {
         playSound('sparkle');
-        selectTool('brush');
-        document.querySelector('#color-name').textContent = '正在用：🌈 彩虹魔法笔（每笔变色！）';
+        if (tool === 'erase') selectTool(pageId === 'blank' ? 'brush' : 'fill');
+        document.querySelector('#color-name').textContent =
+          '正在用：🌈 彩虹魔法笔（涂色和画线都会变色！）';
       } else {
         playSound('return');
         const current = colors.find((c) => c[1] === color);
@@ -649,20 +697,23 @@
         const fillCount = Object.values(p.fills).filter(
           (hex) => hex && hex.toLowerCase() !== '#ffffff',
         ).length;
-        const swatches = Array.from(
-          new Set([
-            ...Object.values(p.fills).filter((hex) => hex && hex.toLowerCase() !== '#ffffff'),
-            ...p.strokes.map((s) => s.color),
-          ]),
-        )
-          .slice(0, 6)
-          .map((hex) => `<span class="g-dot" style="background:${hex}"></span>`)
-          .join('');
-        card.innerHTML =
-          `<span class="g-emoji">${emoji}</span>` +
-          `<strong>${label}</strong>` +
-          `<small>${hasArtwork(id) ? `已涂 ${fillCount} 处 · ${p.strokes.length} 笔` : '等你来画'}</small>` +
-          `<div class="g-swatches">${swatches}</div>`;
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'gallery-thumb';
+        const thumbSvg = element('svg', {
+          viewBox: '0 0 720 520',
+          'aria-hidden': 'true',
+        });
+        renderSceneInto(thumbSvg, id, false);
+        thumbWrap.append(thumbSvg);
+
+        const titleEl = document.createElement('strong');
+        titleEl.textContent = `${emoji} ${label}`;
+        const metaEl = document.createElement('small');
+        metaEl.textContent = hasArtwork(id)
+          ? `已涂 ${fillCount} 处 · ${p.strokes.length} 笔`
+          : '等你来画';
+
+        card.append(thumbWrap, titleEl, metaEl);
         card.addEventListener('click', () => {
           galleryDialog.close();
           document.querySelectorAll('#pages button')[idx]?.click();
@@ -673,6 +724,20 @@
       galleryDialog.showModal();
     });
   }
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    if (dialog.open || galleryDialog?.open || showcaseDialog?.open) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      if (!book.histories[pageId].length) return;
+      e.preventDefault();
+      document.querySelector('#undo').click();
+    } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+      if (!book.futures[pageId].length) return;
+      e.preventDefault();
+      document.querySelector('#redo').click();
+    }
+  });
   const sfxBtn = document.querySelector('#sfx');
   if (sfxBtn) {
     const syncSfx = () => {
@@ -686,6 +751,10 @@
       setSoundEnabled(next);
       syncSfx();
       if (next) playSound('note', 7);
+    });
+    window.addEventListener('pcg:soundchange', syncSfx);
+    window.addEventListener('storage', (e) => {
+      if (!e || e.key === 'pcg_sound_enabled') syncSfx();
     });
   }
   render();

@@ -5,7 +5,6 @@ const MAX_PRICE = 99;
 const MIN_PRICE = 1;
 const RECENT_CUSTOMER_MEMORY = 4;
 const CONFETTI_COUNT = 25;
-const MAX_COIN_ANIMATION = 8;
 const STAR_THRESHOLDS = [25, 45, 65, 85, 110];
 const BEAR_SAVE_KEY = 'bear_supermarket_v1';
 const STAR_LABELS = [
@@ -19,7 +18,7 @@ const STAR_LABELS = [
 const CONFETTI_STAR_THRESHOLD = 3;
 
 // ==================== GAME STATE ====================
-let state = {
+const state = {
   screen: 'welcome',
   phase: 'idle',
   totalEarnings: 0,
@@ -30,6 +29,7 @@ let state = {
   dayNumber: 1,
   currentCustomer: null,
   currentToy: null,
+  handedCurrentToy: false,
   myPrice: 0,
   customerBudget: 0,
   customerOffer: 0,
@@ -42,6 +42,20 @@ let state = {
 };
 
 // ==================== UTILITY ====================
+let _bearTimerToken = 0;
+
+function cancelBearTimers() {
+  _bearTimerToken += 1;
+}
+
+function scheduleBear(fn, ms) {
+  const token = _bearTimerToken;
+  setTimeout(() => {
+    if (token !== _bearTimerToken) return;
+    fn();
+  }, ms);
+}
+
 function rand(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
@@ -129,6 +143,7 @@ function updateWelcomeButtons() {
 
 // ==================== GAME LOGIC ====================
 function startGame() {
+  cancelBearTimers();
   playSound('bell');
   state.totalEarnings = 0;
   state.todayEarnings = 0;
@@ -154,6 +169,7 @@ function continueGame() {
     startGame();
     return;
   }
+  cancelBearTimers();
   playSound('bell');
   state.totalEarnings = saved.totalEarnings;
   state.todayEarnings = 0;
@@ -179,9 +195,11 @@ function continueGame() {
 }
 
 function showIdleState() {
+  cancelBearTimers();
   state.phase = 'idle';
   state.currentCustomer = null;
   state.currentToy = null;
+  state.handedCurrentToy = false;
   renderInventory();
 
   const inStock = state.inventory.filter((t) => t.stock > 0);
@@ -198,8 +216,8 @@ function showIdleState() {
   const chat = document.getElementById('chat-area');
   chat.innerHTML = `
     <div class="idle-prompt">
-      <div class="idle-bear">🐻</div>
-      <div class="idle-text">等待下一位顾客...</div>
+      <button type="button" class="idle-bear" data-action="pet-bear" aria-label="和小熊打招呼">🐻</button>
+      <div class="idle-text" id="idle-text">等待下一位顾客...</div>
     </div>
   `;
 
@@ -207,13 +225,14 @@ function showIdleState() {
     <button class="action-btn next" data-action="next-customer">
       🔔 迎接下一位顾客！
     </button>
-    <button class="action-btn secondary" style="margin-top:6px" data-action="end-day">
+    <button class="action-btn secondary action-btn-spaced" data-action="end-day">
       🌙 今天打烊
     </button>
   `);
 }
 
 function nextCustomer() {
+  cancelBearTimers();
   clearChat();
   const inStock = state.inventory.filter((t) => t.stock > 0);
   if (inStock.length === 0 || state.todayCustomers >= state.maxCustomersPerDay) {
@@ -223,6 +242,7 @@ function nextCustomer() {
   playSound('bell');
   state.todayCustomers++;
   state.round = 0;
+  state.handedCurrentToy = false;
 
   let ci;
   do {
@@ -250,11 +270,11 @@ function nextCustomer() {
   const want = pick(WANT_PHRASES)(state.currentToy.name);
   addChatMessage('customer', greeting, badgeHtml);
 
-  setTimeout(() => {
+  scheduleBear(() => {
     addChatMessage('customer', want);
-    setTimeout(() => {
+    scheduleBear(() => {
       addToyDisplay(state.currentToy);
-      setTimeout(() => {
+      scheduleBear(() => {
         addChatMessage('system', '给这位顾客报个价吧！（也可以点货架上的玩具递给TA）');
         showPriceSetter();
       }, 300);
@@ -263,13 +283,17 @@ function nextCustomer() {
 }
 
 function renderMoneyVisual(price) {
-  const tens = Math.floor(price / 10);
-  const ones = price % 10;
+  const safePrice = Math.max(0, Math.floor(Number(price) || 0));
+  const tens = Math.floor(safePrice / 10);
+  const ones = safePrice % 10;
   const parts = [];
-  for (let i = 0; i < Math.min(tens, 5); i++) {
-    parts.push('<span class="bill-chip">💵10</span>');
+  if (tens > 5) {
+    parts.push(`<span class="bill-chip">💵10×${tens}</span>`);
+  } else {
+    for (let i = 0; i < tens; i++) {
+      parts.push('<span class="bill-chip">💵10</span>');
+    }
   }
-  if (tens > 5) parts.push(`<span class="bill-chip">💵10×${tens}</span>`);
   for (let i = 0; i < ones; i++) {
     parts.push('<span class="coin-chip">🪙</span>');
   }
@@ -289,7 +313,7 @@ function showPriceSetter() {
     renderActions(`
       <div class="price-hint">
         标价 ${state.currentToy.price}元 · 库存 ${state.currentToy.stock}个
-        ${state.currentToy.stock <= 2 ? ' · <span style="color:var(--red)">快卖完啦！</span>' : ''}
+        ${state.currentToy.stock <= 2 ? ' · <span class="stock-low-warn">快卖完啦！</span>' : ''}
       </div>
       <div class="price-setter">
         <button class="price-btn minus" data-action="price-down">−</button>
@@ -330,13 +354,13 @@ function confirmPrice() {
   addChatMessage('bear', `这个${state.currentToy.name}卖${state.myPrice}元！`);
   renderActions('');
 
-  setTimeout(() => {
+  scheduleBear(() => {
     const tooExpensive =
       state.myPrice >
       Math.max(Math.round(state.currentToy.price * 1.5), state.currentToy.price + 6);
     if (state.customerBudget >= state.myPrice && !tooExpensive) {
       addChatMessage('customer', pick(AFFORDABLE_PHRASES));
-      setTimeout(() => completeDeal(state.myPrice), 600);
+      scheduleBear(() => completeDeal(state.myPrice), 600);
     } else {
       state.customerOffer = computeInitialOffer(state.customerBudget);
       const pMeta = PERSONALITY_LINES[state.currentCustomer.personality];
@@ -346,7 +370,7 @@ function confirmPrice() {
           ? pMeta.bargain(state.customerOffer)
           : pick(CANT_AFFORD_PHRASES)(state.customerOffer);
       addChatMessage('customer', phrase);
-      setTimeout(() => showNegotiationOptions(), 500);
+      scheduleBear(() => showNegotiationOptions(), 500);
     }
   }, 600);
 }
@@ -375,14 +399,20 @@ function showNegotiationOptions() {
   let counterHtml = '';
   if (counterOptions.length > 0) {
     counterHtml = `
-      <div style="font-size:14px;color:var(--brown-light);margin-top:4px;margin-bottom:4px;text-align:center">或者便宜一点？</div>
+      <div class="counter-prompt">或者便宜一点？</div>
       <div class="counter-options">
         ${counterOptions.map((p) => `<button class="counter-option" data-action="counter-offer" data-price="${p}">${p}元</button>`).join('')}
       </div>
     `;
   }
 
+  const roundNote =
+    state.round >= state.maxRounds
+      ? `💬 最后一轮讲价（${state.round}/${state.maxRounds}）`
+      : `💬 讲价第 ${state.round} / ${state.maxRounds} 轮`;
+
   renderActions(`
+    <div class="neg-round-pill">${roundNote}</div>
     <div class="action-buttons">
       <button class="action-btn accept" data-action="accept-offer">
         😊 好吧，${state.customerOffer}元卖给你！
@@ -399,9 +429,9 @@ function acceptOffer() {
   playSound('buy');
   addChatMessage('bear', `好吧，${state.customerOffer}元卖给你！`);
   renderActions('');
-  setTimeout(() => {
+  scheduleBear(() => {
     addChatMessage('customer', pick(ACCEPT_PHRASES));
-    setTimeout(() => completeDeal(state.customerOffer), 500);
+    scheduleBear(() => completeDeal(state.customerOffer), 500);
   }, 400);
 }
 
@@ -409,10 +439,10 @@ function rejectOffer() {
   playSound('return');
   addChatMessage('bear', '不行哦，太少了！');
   renderActions('');
-  setTimeout(() => {
+  scheduleBear(() => {
     if (state.round >= state.maxRounds || state.customerOffer >= state.customerBudget) {
       addChatMessage('customer', pick(LEAVE_PHRASES));
-      setTimeout(() => customerLeaves(), 600);
+      scheduleBear(() => customerLeaves(), 600);
     } else {
       const remaining = state.customerBudget - state.customerOffer;
       const raise = rand(1, Math.max(1, Math.ceil(remaining * 0.6)));
@@ -421,9 +451,20 @@ function rejectOffer() {
       state.customerOffer = newOffer;
       const phrase = pick(COUNTER_RESPONSE)(newOffer);
       addChatMessage('customer', phrase);
-      setTimeout(() => showNegotiationOptions(), 400);
+      scheduleBear(() => showNegotiationOptions(), 400);
     }
   }, 500);
+}
+
+function evaluateCounterOffer(price, budget, currentOffer, round, maxRounds) {
+  if (price <= budget) return { outcome: 'accept', nextOffer: currentOffer };
+  if (round >= maxRounds) return { outcome: 'leave', nextOffer: currentOffer };
+  const remaining = budget - currentOffer;
+  const nextOffer =
+    remaining > 0
+      ? Math.min(budget, currentOffer + rand(1, Math.max(1, Math.ceil(remaining * 0.7))))
+      : currentOffer;
+  return { outcome: 'counter', nextOffer };
 }
 
 function makeCounterOffer(price) {
@@ -432,22 +473,25 @@ function makeCounterOffer(price) {
   addChatMessage('bear', `那${price}元行不行？`);
   renderActions('');
 
-  setTimeout(() => {
-    if (price <= state.customerBudget) {
+  scheduleBear(() => {
+    const decision = evaluateCounterOffer(
+      price,
+      state.customerBudget,
+      state.customerOffer,
+      state.round,
+      state.maxRounds,
+    );
+    if (decision.outcome === 'accept') {
       addChatMessage('customer', pick(ACCEPT_PHRASES));
-      setTimeout(() => completeDeal(price), 500);
-    } else if (state.round >= state.maxRounds && state.customerOffer >= state.customerBudget) {
+      scheduleBear(() => completeDeal(price), 500);
+    } else if (decision.outcome === 'leave') {
       addChatMessage('customer', pick(LEAVE_PHRASES));
-      setTimeout(() => customerLeaves(), 600);
+      scheduleBear(() => customerLeaves(), 600);
     } else {
-      const remaining = state.customerBudget - state.customerOffer;
-      if (remaining > 0) {
-        const raise = rand(1, Math.max(1, Math.ceil(remaining * 0.7)));
-        state.customerOffer = Math.min(state.customerBudget, state.customerOffer + raise);
-      }
+      state.customerOffer = decision.nextOffer;
       const phrase = pick(COUNTER_RESPONSE)(state.customerOffer);
       addChatMessage('customer', phrase);
-      setTimeout(() => showNegotiationOptions(), 400);
+      scheduleBear(() => showNegotiationOptions(), 400);
     }
   }, 600);
 }
@@ -460,7 +504,7 @@ function renderNextCustomerActions(emoji) {
       <button class="action-btn next" data-action="next-customer">
         ${emoji} 迎接下一位顾客
       </button>
-      <button class="action-btn secondary" style="margin-top:6px" data-action="end-day">
+      <button class="action-btn secondary action-btn-spaced" data-action="end-day">
         🌙 今天打烊
       </button>
     `);
@@ -515,9 +559,9 @@ function customerLeaves() {
   chat.insertAdjacentHTML(
     'beforeend',
     `
-    <div style="text-align:center;padding:16px;animation:msgAppear 0.4s ease-out">
+    <div class="nodeal-card">
       <div class="no-deal-face">😢</div>
-      <div style="font-size:16px;color:var(--brown-light)">顾客走了...没关系，下一位会更好！</div>
+      <div class="nodeal-text">顾客走了...没关系，下一位会更好！</div>
     </div>
   `,
   );
@@ -527,6 +571,7 @@ function customerLeaves() {
 }
 
 function endDay() {
+  cancelBearTimers();
   showScreen('summary');
 
   let stars = 0;
@@ -602,6 +647,7 @@ function buyDecor(id) {
 }
 
 function startNewDay() {
+  cancelBearTimers();
   playSound('bell');
   state.dayNumber++;
   state.todayEarnings = 0;
@@ -623,6 +669,7 @@ function startNewDay() {
 }
 
 function backToWelcome() {
+  cancelBearTimers();
   updateWelcomeButtons();
   showScreen('welcome');
 }
@@ -643,33 +690,79 @@ if (_upgradeArea) {
   });
 }
 
+function handToyToCustomer() {
+  if (!state.currentToy || state.phase !== 'pricing' || state.handedCurrentToy) return false;
+  state.handedCurrentToy = true;
+  state.customerBudget += 1;
+  playSound('sparkle');
+  if (typeof renderInventory === 'function') renderInventory();
+  if (typeof addChatMessage === 'function') {
+    addChatMessage(
+      'bear',
+      `来啦！我把${state.currentToy.emoji}${state.currentToy.name}轻轻递到柜台上啦！`,
+    );
+  }
+  scheduleBear(() => {
+    if (
+      state.phase === 'pricing' &&
+      state.currentCustomer &&
+      typeof addChatMessage === 'function'
+    ) {
+      addChatMessage('customer', '哇，小掌柜服务真周到！我愿意多出一点点哦！😊');
+    }
+  }, 260);
+  return true;
+}
+
 const _invGrid = document.getElementById('inventory-grid');
 if (_invGrid) {
   _invGrid.addEventListener('click', (event) => {
     const card = event.target.closest('.toy-card.highlight');
-    if (!card || !state.currentToy || state.phase !== 'pricing') return;
-    playSound('sparkle');
-    addChatMessage(
-      'bear',
-      `来啦！我把${state.currentToy.emoji}${state.currentToy.name}拿上柜台啦！`,
-    );
+    if (card) handToyToCustomer();
+  });
+  _invGrid.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target.closest('.toy-card.highlight');
+    if (card) {
+      event.preventDefault();
+      handToyToCustomer();
+    }
   });
 }
 
-const _btnSfx = document.getElementById('btn-sfx');
-if (_btnSfx) {
-  const syncSfx = () => {
-    const on = isSoundEnabled();
-    if (typeof _btnSfx.setAttribute === 'function')
-      _btnSfx.setAttribute('aria-pressed', String(on));
-    _btnSfx.textContent = on ? '🔊' : '🔇';
-  };
-  syncSfx();
-  _btnSfx.addEventListener('click', () => {
-    const next = !isSoundEnabled();
-    setSoundEnabled(next);
-    syncSfx();
-    if (next) playSound('bell');
+const _mobileInv = document.getElementById('mobile-inventory');
+if (_mobileInv) {
+  _mobileInv.addEventListener('click', (event) => {
+    const chip = event.target.closest('.mobile-toy-chip.highlight');
+    if (chip) handToyToCustomer();
+  });
+  _mobileInv.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const chip = event.target.closest('.mobile-toy-chip.highlight');
+    if (chip) {
+      event.preventDefault();
+      handToyToCustomer();
+    }
+  });
+}
+
+const _chatArea = document.getElementById('chat-area');
+if (_chatArea) {
+  const bearCheers = [
+    '小熊店长精神满满！准备迎接下一位小伙伴～',
+    '咔嚓咔嚓整理好货架啦，欢迎光临！',
+    '今天也要笑眯眯地做生意哦！',
+  ];
+  let bearCheerIdx = 0;
+  _chatArea.addEventListener('click', (event) => {
+    const bearBtn = event.target.closest('[data-action="pet-bear"]');
+    if (!bearBtn) return;
+    playSound('sparkle');
+    const idleText = document.getElementById('idle-text');
+    if (idleText) {
+      idleText.textContent = bearCheers[bearCheerIdx % bearCheers.length];
+      bearCheerIdx += 1;
+    }
   });
 }
 

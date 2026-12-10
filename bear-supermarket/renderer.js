@@ -1,4 +1,7 @@
 // ==================== RENDERING ====================
+/* exported scrollChatToBottom, renderInventory, renderHeader, addChatMessage, addToyDisplay, renderActions, clearChat, showScreen, showCoinAnimation */
+const MAX_COIN_ANIMATION = 8;
+
 function scrollChatToBottom() {
   const chat = document.getElementById('chat-area');
   if (chat) setTimeout(() => (chat.scrollTop = chat.scrollHeight), 50);
@@ -15,11 +18,20 @@ function renderInventory() {
   for (const toy of state.inventory) {
     const isOut = toy.stock <= 0;
     const isHighlight = state.currentToy && state.currentToy.id === toy.id;
+    const isHanded = isHighlight && state.handedCurrentToy;
 
     const card = document.createElement('div');
     card.className =
-      'toy-card' + (isOut ? ' out-of-stock' : '') + (isHighlight ? ' highlight' : '');
+      'toy-card' +
+      (isOut ? ' out-of-stock' : '') +
+      (isHighlight ? ' highlight' : '') +
+      (isHanded ? ' handed' : '');
     card.dataset.toyId = String(toy.id);
+    if (isHighlight && typeof card.setAttribute === 'function') {
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `把${toy.name}递到柜台上`);
+    }
     const maxDots = Math.min(toy.maxStock, 8);
     const dotsFrag = document.createDocumentFragment();
     for (let i = 0; i < maxDots; i++) {
@@ -46,7 +58,16 @@ function renderInventory() {
 
     const chip = document.createElement('div');
     chip.className =
-      'mobile-toy-chip' + (isOut ? ' out-of-stock' : '') + (isHighlight ? ' highlight' : '');
+      'mobile-toy-chip' +
+      (isOut ? ' out-of-stock' : '') +
+      (isHighlight ? ' highlight' : '') +
+      (isHanded ? ' handed' : '');
+    chip.dataset.toyId = String(toy.id);
+    if (isHighlight && typeof chip.setAttribute === 'function') {
+      chip.setAttribute('role', 'button');
+      chip.setAttribute('tabindex', '0');
+      chip.setAttribute('aria-label', `把${toy.name}递到柜台上`);
+    }
     chip.innerHTML = `<span class="chip-emoji">${toy.emoji}</span><span class="chip-stock">${toy.stock}</span>`;
     mobileFrag.appendChild(chip);
   }

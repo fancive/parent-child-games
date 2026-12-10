@@ -9,11 +9,22 @@ const ORDER_ANIMALS = [
 let orderIdx = Math.floor(Math.random() * RECIPES.length);
 let orderAnimal = ORDER_ANIMALS[Math.floor(Math.random() * ORDER_ANIMALS.length)];
 
+function persistCurrentOrder() {
+  const target = RECIPES[orderIdx % RECIPES.length];
+  if (!target || typeof saveKitchenOrder !== 'function') return;
+  saveKitchenOrder({
+    recipeId: target.id,
+    animalEmoji: orderAnimal[0],
+    animalName: orderAnimal[1],
+  });
+}
+
 function renderOrderBanner() {
   const banner = document.getElementById('order-banner');
   const textEl = document.getElementById('order-text');
   const target = RECIPES[orderIdx % RECIPES.length];
   if (!target) return;
+  persistCurrentOrder();
   const ready = target.required.every((id) => cart.includes(id));
   if (banner && textEl) {
     banner.classList[ready ? 'add' : 'remove']('order-ready');
@@ -170,9 +181,11 @@ const onCartItemClick = debounceClick(function () {
   playSound('return');
   el.classList.add('removing');
   setTimeout(() => {
+    const curIdx = cart.indexOf(id);
+    if (curIdx === -1) return;
     el.remove();
     const ing = getIngredient(id);
-    cart.splice(idx, 1);
+    cart.splice(curIdx, 1);
     money += ing.price;
     document.getElementById('wallet-amount').textContent = money;
     flashClass('wallet', 'pulse', 300);
@@ -321,6 +334,7 @@ function goHome() {
     return;
   }
   saveGameState(money, cart);
+  persistCurrentOrder();
   playSound('bell');
   navigateTo('ride.html');
 }
@@ -329,15 +343,21 @@ function goHome() {
 function openRecipeBook() {
   const list = document.getElementById('rb-list');
   list.innerHTML = '';
-  for (const recipe of RECIPES) {
+  RECIPES.forEach((recipe, rIdx) => {
     const hasAll = recipe.required.every((id) => cart.includes(id));
     const cost = recipe.required.reduce((s, id) => s + getIngredient(id).price, 0);
+    const isTarget = rIdx === orderIdx % RECIPES.length;
     const card = document.createElement('div');
-    card.className = 'rb-card' + (hasAll ? ' can-make' : '');
+    card.className = 'rb-card' + (hasAll ? ' can-make' : '') + (isTarget ? ' is-order-target' : '');
+    if (typeof card.setAttribute === 'function') {
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `设为目标菜谱：${recipe.name}`);
+    }
     card.innerHTML = `
       <div class="rb-card-emoji">${recipe.emoji}</div>
       <div class="rb-card-info">
-        <div class="rb-card-name">${recipe.name}${hasAll ? ' ✅' : ''}</div>
+        <div class="rb-card-name">${recipe.name}${hasAll ? ' ✅' : ''}${isTarget ? ' <span class="rb-target-tag">当前目标</span>' : ''}</div>
         <div class="rb-card-row"><span class="label">必要:</span>${recipe.required
           .map((id) => {
             const ing = getIngredient(id);
@@ -351,10 +371,25 @@ function openRecipeBook() {
             return `<span class="rb-ing ${cart.includes(id) ? 'has' : 'missing'}">${ing.emoji}</span>`;
           })
           .join('')}</div>
-        <div class="rb-card-cost">必要食材共 ${cost} 元</div>
+        <div class="rb-card-cost">必要食材共 ${cost} 元 · 点一下设为采购目标</div>
       </div>`;
+    const chooseTarget = () => {
+      orderIdx = rIdx;
+      persistCurrentOrder();
+      renderOrderBanner();
+      closeRecipeBook();
+      playSound('sparkle');
+      flashClass('order-banner', 'pulse', 350);
+    };
+    card.addEventListener('click', chooseTarget);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        chooseTarget();
+      }
+    });
     list.appendChild(card);
-  }
+  });
   document.getElementById('recipe-book-overlay').classList.add('active');
   playSound('bell');
 }
@@ -381,6 +416,15 @@ function flashClass(id, cls, ms) {
     if (cart.length === 0 && money < 3) {
       money = STARTING_MONEY;
     }
+    const prevOrder = typeof loadKitchenOrder === 'function' ? loadKitchenOrder() : null;
+    if (prevOrder) {
+      const foundIdx = RECIPES.findIndex((r) => r.id === prevOrder.recipeId);
+      if (foundIdx >= 0) orderIdx = foundIdx;
+      const foundAnimal = ORDER_ANIMALS.find(
+        ([emoji, name]) => emoji === prevOrder.animalEmoji && name === prevOrder.animalName,
+      );
+      if (foundAnimal) orderAnimal = foundAnimal;
+    }
     localStorage.removeItem('pcg_kitchen-back-to-shop');
   }
   document.getElementById('wallet-amount').textContent = money;
@@ -404,4 +448,9 @@ function flashClass(id, cls, ms) {
   document.getElementById('recipe-book-overlay').addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeRecipeBook();
   });
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeRecipeBook();
+    });
+  }
 })();

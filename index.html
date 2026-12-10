@@ -77,13 +77,19 @@
       </nav>
 
       <header class="lobby-header">
+        <p class="lobby-greeting" id="lobby-greeting">☀️ 暖暖绘本屋</p>
         <h1 class="lobby-title">和宝贝一起，挑个小游戏吧</h1>
         <p class="lobby-lead">点一下就能开始玩，没有倒计时，也没有广告。</p>
         <p class="town-summary" id="town-summary" role="status" hidden></p>
       </header>
 
       <main class="bookshelf-grid" role="list" aria-label="游戏列表">
-        <a class="game-card card-english" href="english-game/index.html" role="listitem">
+        <a
+          class="game-card card-english"
+          data-game="english"
+          href="english-game/index.html"
+          role="listitem"
+        >
           <div class="card-art" aria-hidden="true">
             <svg viewBox="0 0 360 175" fill="none" xmlns="http://www.w3.org/2000/svg">
               <!-- Sun -->
@@ -189,7 +195,12 @@
           </div>
         </a>
 
-        <a class="game-card card-kitchen" href="kitchen-game/index.html" role="listitem">
+        <a
+          class="game-card card-kitchen"
+          data-game="kitchen"
+          href="kitchen-game/index.html"
+          role="listitem"
+        >
           <div class="card-art" aria-hidden="true">
             <svg viewBox="0 0 360 175" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="0" y="130" width="360" height="45" fill="#F2C894" />
@@ -310,7 +321,12 @@
           </div>
         </a>
 
-        <a class="game-card card-bear" href="bear-supermarket/index.html" role="listitem">
+        <a
+          class="game-card card-bear"
+          data-game="bear"
+          href="bear-supermarket/index.html"
+          role="listitem"
+        >
           <div class="card-art" aria-hidden="true">
             <svg viewBox="0 0 360 175" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
@@ -416,7 +432,12 @@
           </div>
         </a>
 
-        <a class="game-card card-coloring" href="coloring-game/index.html" role="listitem">
+        <a
+          class="game-card card-coloring"
+          data-game="coloring"
+          href="coloring-game/index.html"
+          role="listitem"
+        >
           <div class="card-art" aria-hidden="true">
             <svg viewBox="0 0 360 175" fill="none" xmlns="http://www.w3.org/2000/svg">
               <!-- Soft crayon strokes background -->
@@ -498,7 +519,12 @@
           </div>
         </a>
 
-        <a class="game-card card-number" href="number-game/index.html" role="listitem">
+        <a
+          class="game-card card-number"
+          data-game="number"
+          href="number-game/index.html"
+          role="listitem"
+        >
           <div class="card-art" aria-hidden="true">
             <svg viewBox="0 0 360 175" fill="none" xmlns="http://www.w3.org/2000/svg">
               <!-- Rolling meadow -->
@@ -633,7 +659,12 @@
           </div>
         </a>
 
-        <a class="game-card card-princess" href="princess-dressup/index.html" role="listitem">
+        <a
+          class="game-card card-princess"
+          data-game="princess"
+          href="princess-dressup/index.html"
+          role="listitem"
+        >
           <div class="card-art" aria-hidden="true">
             <svg viewBox="0 0 360 175" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
@@ -717,6 +748,27 @@
           </div>
         </a>
       </main>
+
+      <details class="parent-guide">
+        <summary>
+          <span>🌿 给爸爸妈妈的陪伴小提示</span>
+          <span class="parent-guide-hint">无广告 · 可离线 · 声音同步</span>
+        </summary>
+        <div class="parent-guide-body">
+          <p>
+            <strong>3-4 岁推荐</strong
+            >：从「涂色画板」「小厨师做饭」「小公主换装」开始，大按钮好点、没有输赢压力。
+          </p>
+          <p>
+            <strong>4-6 岁推荐</strong>：试试「小熊超市」学数钱讲价、「数字冒险」练 10-100
+            加减填空、「英语彩虹岛」听音拼读。
+          </p>
+          <p>
+            <strong>贴心设计</strong>：顶部声音开关会在全部 6
+            款游戏间同步，所有作品和成长记录都保存在本机，出门没网也能打开玩。
+          </p>
+        </div>
+      </details>
 
       <footer class="lobby-footer">
         <span>适合 3-6 岁小朋友与爸爸妈妈一起玩</span>

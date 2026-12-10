@@ -1,4 +1,5 @@
 // ===== CONSTANTS =====
+/* exported STARTING_MONEY, NAV_FADE_DURATION, ALL_INGREDIENTS, RECIPES, INGREDIENT_MAP, getIngredient, saveGameState, loadGameState, clearGameState, saveKitchenOrder, loadKitchenOrder, navigateTo */
 const STARTING_MONEY = 20;
 const NAV_FADE_DURATION = 200;
 
@@ -135,6 +136,36 @@ function clearGameState() {
   localStorage.removeItem('pcg_kitchen-money');
   localStorage.removeItem('pcg_kitchen-cart');
   localStorage.removeItem('pcg_kitchen-back-to-shop');
+  localStorage.removeItem('pcg_kitchen_order');
+}
+
+function saveKitchenOrder(order) {
+  try {
+    if (!order || !order.recipeId) return;
+    localStorage.setItem('pcg_kitchen_order', JSON.stringify(order));
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+
+function loadKitchenOrder() {
+  try {
+    const raw = localStorage.getItem('pcg_kitchen_order');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !RECIPES.some((r) => r.id === parsed.recipeId) ||
+      typeof parsed.animalEmoji !== 'string' ||
+      typeof parsed.animalName !== 'string'
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch (e) {
+    return null;
+  }
 }
 
 // ===== NAV HELPERS =====

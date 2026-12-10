@@ -217,12 +217,14 @@ function missedCount() {
 function renderAlbum() {
   $('#sticker-count').textContent = state.stickers.length;
   $('#album-description').textContent =
-    `已经完成 ${state.totalRounds} 次小冒险。每本书、每个单元都有一张贴纸。`;
+    `已经完成 ${state.totalRounds} 次小冒险。点已收集的贴纸可以直接去对应单元复习！`;
   $('#sticker-grid').innerHTML = Object.keys(BOOKS)
     .flatMap((key) =>
       LANDMARKS.map((landmark, index) => {
-        const collected = state.stickers.includes(`${key}-${index + 1}`);
-        return `<span class="sticker ${collected ? 'collected' : ''}" role="img" aria-label="${BOOKS[key].name}第 ${index + 1} 单元：${collected ? '已收集' : '待收集'}">${landmark.sticker}<small>${key === 'theme' ? '主' : '拼'}${index + 1}</small></span>`;
+        const unitNum = index + 1;
+        const collected = state.stickers.includes(`${key}-${unitNum}`);
+        const available = unitNum <= state.ranges[key];
+        return `<button type="button" class="sticker ${collected ? 'collected' : ''}" data-sticker-book="${key}" data-sticker-unit="${unitNum}" ${collected && available ? '' : 'disabled'} aria-label="${BOOKS[key].name}第 ${unitNum} 单元：${collected ? '已收集，点击去复习' : '待收集'}">${landmark.sticker}<small>${key === 'theme' ? '主' : '拼'}${unitNum}</small></button>`;
       }),
     )
     .join('');
@@ -417,8 +419,27 @@ function goHome() {
 }
 
 document.addEventListener('click', (event) => {
+  if (event.target.closest('#parrot-buddy') && round && !round.finished) {
+    setParrotMood('cheer');
+    if (findVoice()) {
+      speak(round.questions[round.index].target.word);
+    } else if (typeof playSound === 'function') {
+      playSound('sparkle');
+    }
+    return;
+  }
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
+  if (button.dataset.stickerBook && button.dataset.stickerUnit) {
+    book = button.dataset.stickerBook;
+    unit = Number(button.dataset.stickerUnit);
+    if (typeof playSound === 'function') playSound('sparkle');
+    $('#sticker-album').hidden = true;
+    $('#album-toggle').setAttribute('aria-expanded', 'false');
+    renderHome();
+    announce(`已跳到${BOOKS[book].name}第 ${unit} 单元。`);
+    return;
+  }
   if (button.dataset.book) {
     cancelSpeech();
     if (typeof playSound === 'function') playSound('note', 4);
@@ -488,6 +509,27 @@ document.addEventListener('change', (event) => {
         ? '家长读词模式已开启，题目将直接显示英文。'
         : '家长读词模式已关闭，题目中的单词默认隐藏。',
     );
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (!round || round.finished || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
+  if (event.key === 'r' || event.key === 'R') {
+    const speakBtn = $('#speak-word');
+    if (speakBtn && !speakBtn.disabled) {
+      event.preventDefault();
+      speak(round.questions[round.index].target.word);
+    }
+    return;
+  }
+  if (['1', '2', '3'].includes(event.key)) {
+    const options = document.querySelectorAll('[data-answer]');
+    const targetBtn = options[Number(event.key) - 1];
+    if (targetBtn && !targetBtn.disabled) {
+      event.preventDefault();
+      chooseAnswer(targetBtn.dataset.answer);
+    }
   }
 });
 

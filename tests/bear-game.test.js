@@ -149,8 +149,11 @@ vm.runInContext(
   _s.state = state;
   _s.STAR_THRESHOLDS = STAR_THRESHOLDS;
   _s.computeInitialOffer = computeInitialOffer;
+  _s.renderMoneyVisual = renderMoneyVisual;
+  _s.evaluateCounterOffer = evaluateCounterOffer;
   _s.saveBearProgress = saveBearProgress;
   _s.loadBearProgress = loadBearProgress;
+  _s.handToyToCustomer = handToyToCustomer;
 })(this);
 `,
   sandbox,
@@ -163,8 +166,11 @@ const {
   state,
   STAR_THRESHOLDS,
   computeInitialOffer,
+  renderMoneyVisual,
+  evaluateCounterOffer,
   saveBearProgress,
   loadBearProgress,
+  handToyToCustomer,
   TOYS,
   CUSTOMERS,
   BUDGET_RANGES,
@@ -309,5 +315,45 @@ describe('bargaining and progression fixes', () => {
     assert.equal(loaded.totalEarnings, 128);
     assert.equal(loaded.customersServed, 14);
     assert.equal(loaded.inventory[0].stock, 1);
+  });
+
+  test('renderMoneyVisual does not double-count tens when price >= 60', () => {
+    const small = renderMoneyVisual(23);
+    assert.equal((small.match(/💵10/g) || []).length, 2);
+    assert.equal((small.match(/🪙/g) || []).length, 3);
+
+    const large = renderMoneyVisual(65);
+    assert.equal((large.match(/bill-chip/g) || []).length, 1);
+    assert.ok(large.includes('💵10×6'));
+    assert.equal((large.match(/🪙/g) || []).length, 5);
+  });
+
+  test('evaluateCounterOffer accepts within budget and leaves cleanly on final round', () => {
+    assert.equal(evaluateCounterOffer(10, 12, 8, 1, 3).outcome, 'accept');
+    assert.equal(evaluateCounterOffer(15, 12, 8, 3, 3).outcome, 'leave');
+    const mid = evaluateCounterOffer(15, 12, 8, 1, 3);
+    assert.equal(mid.outcome, 'counter');
+    assert.ok(mid.nextOffer > 8 && mid.nextOffer <= 12);
+  });
+
+  test('handToyToCustomer grants +1 goodwill budget at most once per customer', () => {
+    state.phase = 'pricing';
+    state.currentToy = TOYS[0];
+    state.currentCustomer = CUSTOMERS[0];
+    state.customerBudget = 12;
+    state.handedCurrentToy = false;
+
+    assert.equal(handToyToCustomer(), true);
+    assert.equal(state.handedCurrentToy, true);
+    assert.equal(state.customerBudget, 13);
+
+    // Second tap for the same customer must be a no-op
+    assert.equal(handToyToCustomer(), false);
+    assert.equal(state.customerBudget, 13);
+
+    state.phase = 'idle';
+    state.currentToy = null;
+    state.currentCustomer = null;
+    state.handedCurrentToy = false;
   });
 });

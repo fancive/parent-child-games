@@ -2,42 +2,114 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>页面未找到 - 亲子游戏</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff9ed" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <title>页面迷路啦 · 游戏小屋</title>
+    <link rel="stylesheet" href="shared/variables.css" />
     <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
-        font-family: -apple-system, 'PingFang SC', sans-serif;
-        min-height: 100vh;
+        min-height: 100dvh;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, #e8f5e9, #fff9c4);
-        text-align: center;
+        background-color: var(--pcg-paper, #fff9ed);
+        background-image:
+          radial-gradient(circle at 18% 12%, rgba(248, 191, 69, 0.2), transparent 44%),
+          radial-gradient(circle at 84% 88%, rgba(169, 201, 134, 0.22), transparent 46%);
         padding: 24px;
-        color: #333;
+        color: var(--pcg-ink, #4d412d);
       }
-      .emoji { font-size: 5rem; margin-bottom: 16px; }
-      h1 { font-size: 1.5rem; margin-bottom: 8px; }
-      p { font-size: 1rem; color: #666; margin-bottom: 24px; line-height: 1.6; }
-      a {
-        display: inline-block;
-        background: #43a047;
-        color: white;
+      .story-card {
+        width: min(440px, 100%);
+        background: var(--pcg-paper-soft, #fffdf7);
+        border: 3px solid #ffffff;
+        border-radius: 28px;
+        box-shadow: var(--pcg-shadow-book, 0 6px 0 #e9dfc9, 0 14px 28px rgba(82, 71, 51, 0.08));
+        padding: 32px 26px 28px;
+        text-align: center;
+      }
+      .story-art {
+        width: 148px;
+        height: 120px;
+        margin: 0 auto 14px;
+        display: block;
+      }
+      h1 {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+        color: var(--pcg-ink, #4d412d);
+      }
+      p {
+        font-size: 0.95rem;
+        color: var(--pcg-ink-muted, #6b5e47);
+        margin-bottom: 24px;
+        line-height: 1.65;
+      }
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 10px 28px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #ffce54 0%, #f59c2d 100%);
+        border: 2px solid #c97312;
+        color: #fffdf7;
         text-decoration: none;
-        padding: 12px 32px;
-        border-radius: 24px;
         font-size: 1rem;
-        font-weight: 600;
+        font-weight: 800;
+        box-shadow: 0 4px 0 #c97312;
+        transition: transform 150ms ease;
       }
-      a:active { transform: scale(0.95); }
+      .btn-primary:active {
+        transform: translateY(2px);
+      }
     </style>
   </head>
   <body>
-    <div class="emoji">🔍</div>
-    <h1>页面未找到</h1>
-    <p>这个页面好像不存在哦。</p>
-    <a href="./">回到首页</a>
+    <main class="story-card">
+      <svg
+        class="story-art"
+        viewBox="0 0 180 140"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <circle cx="90" cy="68" r="46" fill="#FFF3D1" stroke="#E6D2A2" stroke-width="3" />
+        <circle
+          cx="90"
+          cy="68"
+          r="35"
+          fill="#FFFDF7"
+          stroke="#6D5A3F"
+          stroke-width="2.5"
+          stroke-dasharray="4 6"
+        />
+        <path
+          d="M90 36L100 68L90 100L80 68Z"
+          fill="#E57A5C"
+          stroke="#6D5A3F"
+          stroke-width="2.2"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M90 68L100 68L90 100L80 68Z"
+          fill="#7AB3E0"
+          stroke="#6D5A3F"
+          stroke-width="2.2"
+          stroke-linejoin="round"
+        />
+        <circle cx="90" cy="68" r="5" fill="#F8BF45" stroke="#6D5A3F" stroke-width="2" />
+      </svg>
+      <h1>哎呀，这一页迷路啦</h1>
+      <p>这里没有找到你想去的小游戏，我们回游戏小屋重新挑一个吧！</p>
+      <a class="btn-primary" href="./index.html">回到游戏小屋</a>
+    </main>
   </body>
 </html>

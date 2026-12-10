@@ -1,4 +1,5 @@
 // ==================== RENDERING ====================
+/* exported BODY_SVG, findItem, buildDollSvg, renderDoll, renderStageBg, renderTabs, renderTray, showScreen */
 // Illustrated storybook doll body with warm hand-drawn outlines, soft shading,
 // expressive sparkling eyes, and cute blush. Every wearable item in data.js
 // aligns to these shared viewBox="0 0 320 520" anchors.
