@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="../shared/variables.css" />
     <link rel="stylesheet" href="../shared/shell.css" />
     <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="../shared/titles.css" />
     <link rel="stylesheet" href="shop.css" />
   </head>
   <body>
@@ -44,7 +45,7 @@
     <main class="page">
       <div class="market-awning" aria-hidden="true"></div>
       <header class="shop-header">
-        <h1 class="shop-title">🏪 鲜蔬小超市</h1>
+        <h1 class="shop-title">鲜蔬小超市</h1>
         <button class="recipe-book-btn" id="btn-recipe" aria-label="打开食谱">📖 食谱</button>
         <div class="wallet" id="wallet" role="status" aria-label="钱包余额">
           <span class="coin" aria-hidden="true">🪙</span>
@@ -57,14 +58,14 @@
           🔄 换一道
         </button>
       </div>
-      <section class="shelves" id="shelves" role="list" aria-label="商品货架"></section>
+      <section class="shelves" id="shelves" aria-label="商品货架"></section>
       <section class="cart-area" id="cart-area" aria-label="购物车">
         <div class="cart-label">
           🛒 购物车
           <span class="cart-count" id="cart-count" style="display: none" role="status">0</span>
           <span class="shop-hint" id="shop-hint" role="status" aria-live="polite"></span>
         </div>
-        <div class="cart-items" id="cart-items" role="list" aria-label="已选商品"></div>
+        <div class="cart-items" id="cart-items" role="group" aria-label="已选商品"></div>
         <div class="cart-actions">
           <button class="btn btn-go-home" id="btn-go-home" disabled aria-label="回家做饭">
             🏠 回家做饭！

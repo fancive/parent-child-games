@@ -116,7 +116,7 @@
   }
   function renderMap(focus = true) {
     $('map-description').textContent =
-      `从 10 以内到 ${LEVELS.at(-1).max} 以内，再挑战进位、退位和填空，走过 ${LEVELS.length} 站，集齐野餐徽章。`;
+      `陪小兔闯过 ${LEVELS.length} 关，练习 10 到 ${LEVELS.at(-1).max} 以内的加减法。`;
     $('stages').replaceChildren();
     LEVELS.forEach((level, index) => {
       if (index % 2 === 0) {
@@ -140,11 +140,11 @@
       const label = locked
         ? '先完成上一站'
         : complete
-          ? '✓ 已完成 · 再玩一次'
+          ? '✓ 再玩一次'
           : index > game.progress.completed
             ? '自由试玩'
             : '出发';
-      button.innerHTML = `<span class="stage-icon" aria-hidden="true">${level.icon}</span><span class="stage-number">第 ${index + 1} 关 · ${level.max} 以内</span><strong>${level.name}</strong><small>${level.skill}</small><span class="stage-state">${label}</span>`;
+      button.innerHTML = `<span class="stage-icon" aria-hidden="true">${level.icon}</span><span class="stage-number">第 ${index + 1} 关</span><strong>${level.name}</strong><small>${level.skill}</small><span class="stage-state">${label}</span>`;
       button.setAttribute(
         'aria-label',
         `第 ${index + 1} 关，${level.max} 以内，${level.name}，${level.skill}，${label}`,

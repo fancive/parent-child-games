@@ -8,16 +8,16 @@ const _PCG_LAST_GAME_KEY = 'pcg_last_game';
 const _PCG_GAME_KEYS = ['english', 'kitchen', 'bear', 'coloring', 'number', 'princess'];
 
 /**
- * Compute gentle time-of-day greeting for the lobby eyebrow.
+ * Choose a greeting for the time of day.
  * @param {number} [hour]
  * @returns {string}
  */
 function getTimeGreeting(hour = new Date().getHours()) {
-  if (hour >= 5 && hour < 11) return '☀️ 早上好 · 暖暖绘本屋';
-  if (hour >= 11 && hour < 14) return '🌤️ 中午好 · 暖暖绘本屋';
-  if (hour >= 14 && hour < 18) return '🌼 下午好 · 暖暖绘本屋';
-  if (hour >= 18 && hour < 22) return '🌙 晚上好 · 亲子睡前时光';
-  return '✨ 晚安时光 · 暖暖绘本屋';
+  if (hour >= 5 && hour < 11) return '早上好';
+  if (hour >= 11 && hour < 14) return '中午好';
+  if (hour >= 14 && hour < 18) return '下午好';
+  if (hour >= 18 && hour < 22) return '晚上好';
+  return '晚安时光';
 }
 
 /**
@@ -62,7 +62,10 @@ function computeTownProgress(readJson) {
       (p) =>
         p &&
         ((Array.isArray(p.strokes) && p.strokes.length > 0) ||
-          (p.fills && Object.values(p.fills).some((c) => c && c.toLowerCase() !== '#ffffff'))),
+          (p.fills &&
+            Object.values(p.fills).some(
+              (c) => typeof c === 'string' && c && c.toLowerCase() !== '#ffffff',
+            ))),
     ).length;
     if (drawn > 0) badges.coloring = `🖼️ 已创作 ${drawn} / 7 幅画`;
   }
@@ -93,61 +96,73 @@ function computeTownProgress(readJson) {
     }
   }
 
-  const greetingEl = document.getElementById('lobby-greeting');
-  if (greetingEl) {
-    greetingEl.textContent = getTimeGreeting();
-  }
-
-  const { badges, visitedKeys, visited } = computeTownProgress(readJson);
-  for (const [key, text] of Object.entries(badges)) {
-    const el = document.querySelector(`[data-progress="${key}"]`);
-    if (el) {
-      el.textContent = text;
-      el.hidden = false;
-    }
-  }
-
-  const summary = document.getElementById('town-summary');
-  if (summary && visited > 0) {
-    const dots = _PCG_GAME_KEYS
-      .map((key) => {
-        const active = visitedKeys.includes(key);
-        return `<span class="stamp-dot${active ? ' filled' : ''}" aria-hidden="true"></span>`;
-      })
-      .join('');
-    summary.innerHTML =
-      `<span>✨ 宝贝已在小屋的 ${visited} / 6 个地方留下了成长足迹！</span>` +
-      `<span class="stamp-dots" aria-hidden="true">${dots}</span>`;
-    summary.hidden = false;
-  }
-
-  // Highlight and remember the last visited game card for quick return
-  let lastGame = null;
-  try {
-    lastGame = localStorage.getItem(_PCG_LAST_GAME_KEY);
-  } catch {
-    lastGame = null;
-  }
-
   const cards = document.querySelectorAll('.game-card[data-game]');
-  cards.forEach((card) => {
-    const gameId = card.getAttribute('data-game');
-    if (lastGame && gameId === lastGame) {
-      card.classList.add('is-recent');
-      const art = card.querySelector('.card-art');
-      if (art && !art.querySelector('.recent-ribbon')) {
+  const records = document.querySelector('.record-list');
+
+  function refreshLobby() {
+    document.getElementById('lobby-greeting').textContent = getTimeGreeting();
+    const { badges, visited } = computeTownProgress(readJson);
+    document.getElementById('town-summary').textContent = visited
+      ? `已经在 ${visited} 个游戏里留下了足迹！`
+      : '完成一次挑战或保存作品，就能在这里看到记录。';
+
+    let lastGame;
+    try {
+      lastGame = localStorage.getItem(_PCG_LAST_GAME_KEY);
+    } catch {
+      // Private browsing may disable storage.
+    }
+    records.replaceChildren();
+    cards.forEach((card) => {
+      const key = card.dataset.game;
+      card.querySelector('.recent-ribbon')?.remove();
+      if (key === lastGame) {
         const ribbon = document.createElement('span');
         ribbon.className = 'recent-ribbon';
         ribbon.textContent = '上次玩过';
-        art.appendChild(ribbon);
+        card.querySelector('.card-art').appendChild(ribbon);
       }
-    }
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = card.querySelector('h2').textContent;
+      const badge = document.createElement('span');
+      badge.textContent = badges[key] || '还没有记录';
+      item.append(card.querySelector('img').cloneNode(), title, badge);
+      records.appendChild(item);
+    });
+  }
+
+  cards.forEach((card) => {
     card.addEventListener('click', () => {
       try {
-        localStorage.setItem(_PCG_LAST_GAME_KEY, gameId);
+        localStorage.setItem(_PCG_LAST_GAME_KEY, card.dataset.game);
       } catch {
-        /* ignore storage restrictions */
+        // The link still works without storage.
       }
     });
   });
+  document.querySelectorAll('[data-dialog]').forEach((button) => {
+    const dialog = document.getElementById(button.dataset.dialog);
+    button.addEventListener('click', () => dialog.showModal());
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      )
+        dialog.close();
+    });
+  });
+
+  refreshLobby();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      refreshLobby();
+      syncSoundButtons();
+    }
+  });
+  window.addEventListener('storage', refreshLobby);
 })();

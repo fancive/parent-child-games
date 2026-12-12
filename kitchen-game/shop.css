@@ -8,6 +8,8 @@ body {
 
 .page {
   padding-top: 0;
+  width: min(100%, 1200px);
+  margin-inline: auto;
 }
 
 /* Fresh sage-green & cream striped market awning */
@@ -31,8 +33,9 @@ body {
 }
 
 .shop-title {
-  font-size: 1.25rem;
-  font-weight: 900;
+  font:
+    400 1.7rem Playhouse,
+    var(--pcg-font-rounded);
   color: #3f6a3b;
   letter-spacing: 0.02em;
 }
@@ -173,22 +176,26 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* On wide screens the aisles occupy two rows. Let them grow to fit their items. */
 @media (min-width: 860px) {
   .shelves {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 18px 14px;
     align-content: start;
   }
-
-  .shelf-section {
+  .shelves .shelf-section {
+    grid-column: span 2;
     margin-bottom: 0;
-    display: flex;
-    flex-direction: column;
   }
-
-  .shelf-section:first-child {
-    grid-column: 1 / -1;
+  .shelves .shelf-section:first-child {
+    grid-column: span 6;
+  }
+  .shelves .shelf-section:nth-child(3) {
+    grid-column: span 4;
+  }
+  .shelves .shelf-items {
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   }
 }
 
@@ -226,13 +233,12 @@ body {
 
 .shelf-items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
   column-gap: 10px;
-  row-gap: 26px;
-  padding: 12px 12px 24px;
+  row-gap: 10px;
+  padding: 10px 10px 22px;
   overflow: hidden;
   position: relative;
-  flex: 1;
   align-content: start;
 }
 
@@ -266,37 +272,15 @@ body {
   position: relative;
   min-height: var(--touch-min);
   z-index: 1;
-  opacity: 0;
-  transform: translateY(16px) scale(0.95);
+  font-family: inherit;
   transition:
     opacity 0.3s ease,
     transform 0.2s var(--pcg-ease-out),
     border-color 0.2s ease;
 }
 
-/* Continuous 3D wooden shelf plank beneath every row */
-.shop-item::after {
-  content: '';
-  position: absolute;
-  left: -14px;
-  right: -14px;
-  bottom: -18px;
-  height: 13px;
-  background: linear-gradient(180deg, #e2af77 0%, #c18349 48%, #985e2b 100%);
-  border-top: 1.5px solid #f5d2a4;
-  border-bottom: 2px solid #6b3f1b;
-  box-shadow: 0 5px 7px rgba(77, 44, 16, 0.24);
-  pointer-events: none;
-  z-index: -1;
-}
-
-.shop-item.entered {
-  opacity: 1;
-  transform: none;
-}
-
 .shop-item.entering {
-  animation: shop-item-enter 0.35s ease both;
+  animation: shop-item-enter 0.26s ease backwards;
 }
 
 @keyframes shop-item-enter {
@@ -318,13 +302,60 @@ body {
   transform: scale(0.94) !important;
 }
 
-.shop-item .item-emoji {
-  font-size: 2.7rem;
-  line-height: 1;
-  filter: drop-shadow(0 3px 2px rgba(77, 52, 33, 0.16));
-  transition: transform 0.25s ease;
+.food-icon {
+  width: clamp(46px, 7dvh, 76px);
+  aspect-ratio: 1;
+  background-image: url('food.webp');
+  background-size: 500% 300%;
+  border-radius: 22%;
+  mix-blend-mode: multiply;
 }
-
+/* The 5 × 3 sprite follows the ingredient catalogue, independent of cart order. */
+[data-id='tomato'] .food-icon {
+  background-position: 0% 0%;
+}
+[data-id='carrot'] .food-icon {
+  background-position: 25% 0%;
+}
+[data-id='pepper'] .food-icon {
+  background-position: 50% 0%;
+}
+[data-id='cabbage'] .food-icon {
+  background-position: 75% 0%;
+}
+[data-id='corn'] .food-icon {
+  background-position: 100% 0%;
+}
+[data-id='mushroom'] .food-icon {
+  background-position: 0% 50%;
+}
+[data-id='egg'] .food-icon {
+  background-position: 25% 50%;
+}
+[data-id='cheese'] .food-icon {
+  background-position: 50% 50%;
+}
+[data-id='beef'] .food-icon {
+  background-position: 75% 50%;
+}
+[data-id='chicken'] .food-icon {
+  background-position: 100% 50%;
+}
+[data-id='shrimp'] .food-icon {
+  background-position: 0% 100%;
+}
+[data-id='bacon'] .food-icon {
+  background-position: 25% 100%;
+}
+[data-id='rice'] .food-icon {
+  background-position: 50% 100%;
+}
+[data-id='noodle'] .food-icon {
+  background-position: 75% 100%;
+}
+[data-id='butter'] .food-icon {
+  background-position: 100% 100%;
+}
 .shop-item .item-name {
   font-size: 0.84rem;
   color: #4d3421;
@@ -344,13 +375,18 @@ body {
 }
 
 .shop-item.bought {
-  opacity: 0.38;
+  opacity: 0.56;
   pointer-events: none;
   filter: grayscale(0.3);
 }
 
-.shop-item.bought .item-emoji {
-  transform: scale(0.82);
+.shop-item.bought::before {
+  content: '✓';
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  color: #155b2a;
+  font-size: 1rem;
 }
 
 .shop-item.cant-afford {
@@ -424,7 +460,7 @@ body {
 /* Flying clone */
 .flying-item {
   position: fixed;
-  font-size: 2.5rem;
+  width: 40px;
   z-index: 999;
   pointer-events: none;
   will-change: transform, left, top;
@@ -524,7 +560,7 @@ body {
 
 .cart-items:empty::after {
   content: '竹篮还是空的，点货架上的新鲜食材放进来吧！';
-  color: #9e7c56;
+  color: #795538;
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -550,8 +586,8 @@ body {
   transform: scale(0.9);
 }
 
-.cart-item .ci-emoji {
-  font-size: 1.5rem;
+.cart-item .food-icon {
+  width: 30px;
 }
 
 .cart-item .ci-name {
@@ -772,4 +808,107 @@ body {
   font-size: 0.72rem;
   font-weight: 800;
   vertical-align: middle;
+}
+
+@media (min-width: 600px), (max-height: 680px) {
+  .cart-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    min-height: 0;
+  }
+  .cart-label {
+    grid-column: 1/-1;
+  }
+  .cart-actions {
+    margin: 0;
+  }
+}
+@media (max-width: 400px) {
+  .shop-header {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .shop-title {
+    font-size: 1.3rem;
+  }
+  .wallet,
+  .recipe-book-btn {
+    padding: 6px 9px;
+    gap: 3px;
+  }
+  .order-banner {
+    padding: 6px 8px;
+  }
+  .order-swap-btn {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+  .cart-items:empty::after {
+    content: '点食材放进购物车';
+  }
+}
+@media (max-height: 680px) {
+  .market-awning {
+    display: none;
+  }
+  .shop-header {
+    padding-block: 4px;
+  }
+  .order-banner {
+    margin-bottom: 6px;
+    padding-block: 4px;
+  }
+  .cart-area {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .cart-label {
+    margin: 0;
+  }
+  .cart-items {
+    padding: 3px 6px;
+    min-height: 48px;
+  }
+  .cart-item {
+    flex-direction: row;
+  }
+  .shelf-label {
+    padding-block: 3px;
+  }
+  .shop-item {
+    padding: 6px 3px;
+  }
+}
+@media (max-height: 480px) {
+  .phase-bar {
+    display: none;
+  }
+  .page {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .order-banner {
+    margin: 4px 10px;
+    padding-inline: 8px;
+    font-size: 0.8rem;
+  }
+  .shelves,
+  .cart-area {
+    grid-column: 1/-1;
+  }
+  .shop-header {
+    padding-inline: 8px;
+  }
+  .shop-title {
+    display: none;
+  }
+  .cart-label {
+    font-size: 0.75rem;
+  }
+  .shelf-items {
+    grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+  }
 }

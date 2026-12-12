@@ -69,7 +69,14 @@ async function noOverflow(page) {
       }
       assert.equal(await page.locator('a[href*="bee-game"]').count(), 0);
 
-      await page.goto(`${base}/coloring-game/`);
+      await page.getByRole('button', { name: '家长指南' }).tap();
+      await fits(page, '#guide button');
+      await page.getByRole('button', { name: '关闭家长指南' }).tap();
+      await page.getByRole('button', { name: '成长记录' }).tap();
+      assert.equal(await page.locator('.record-list li').count(), 6);
+      await page.keyboard.press('Escape');
+      await page.locator('.card-coloring').tap();
+      await page.waitForURL('**/coloring-game/index.html');
       for (const button of await page.locator('#colors button').all()) {
         const box = await button.boundingBox();
         assert.ok(box.width >= 44 && box.height >= 44, 'crayons must be at least 44x44');
@@ -82,6 +89,12 @@ async function noOverflow(page) {
       await page.getByRole('button', { name: '童话城堡', exact: true }).tap();
       await noOverflow(page);
       await page.screenshot({ path: join(artifacts, `coloring-${width}.png`), fullPage: true });
+
+      await page.locator('.back').tap();
+      await page.locator('.card-coloring .recent-ribbon').waitFor();
+      await page.getByRole('button', { name: '成长记录' }).tap();
+      assert.match(await page.locator('#progress').innerText(), /已创作 1 \/ 7/);
+      await page.getByRole('button', { name: '关闭成长记录' }).tap();
 
       await page.goto(`${base}/bear-supermarket/`);
       await page.locator('#btn-start').tap();
@@ -97,7 +110,8 @@ async function noOverflow(page) {
       await page.waitForFunction(
         () => document.querySelector('#hdr-customers').textContent === '1',
       );
-      await page.locator('[data-action="idle"]').tap();
+      await page.locator('.deal-celebration').waitFor();
+      await page.locator('[data-action="next-customer"]').waitFor();
       await page.locator('[data-action="end-day"]').tap();
       await page.locator('#summary.active').waitFor();
       await noOverflow(page);
@@ -111,6 +125,18 @@ async function noOverflow(page) {
       const close = await page.locator('#btn-rb-close').boundingBox();
       assert.ok(close.width >= 44 && close.height >= 44);
       await page.locator('#btn-rb-close').tap();
+      const pricesFit = await page
+        .locator('.item-price')
+        .evaluateAll(
+          (prices) =>
+            prices.length === 15 &&
+            prices.every(
+              (price) =>
+                price.getBoundingClientRect().bottom <=
+                price.closest('.shelf-items').getBoundingClientRect().bottom,
+            ),
+        );
+      assert.ok(pricesFit, 'shelves must not clip ingredient prices');
       await page.locator('.shop-item[data-id="rice"]').tap();
       await page.waitForTimeout(250); // Shared shop handler debounces purchases for 200 ms.
       await page.locator('.shop-item[data-id="egg"]').tap();
@@ -133,6 +159,8 @@ async function noOverflow(page) {
         await page.touchscreen.tap(stir.x + stir.width / 2, stir.y + stir.height / 2);
         await page.waitForTimeout(50);
       }
+      await page.locator('.garnish-btn').first().tap();
+      await page.locator('#btn-serve-dish').tap();
       await page.locator('#celebration-overlay.active').waitFor();
       await page.locator('#btn-restart').tap();
       await page.waitForURL('**/index.html');

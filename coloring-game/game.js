@@ -449,7 +449,10 @@
   function updatePageBadges() {
     document.querySelectorAll('#pages button').forEach((btn, idx) => {
       const id = pages[idx]?.[0];
-      btn.classList.toggle('has-art', Boolean(id && hasArtwork(id)));
+      const drawn = Boolean(id && hasArtwork(id));
+      btn.classList.toggle('has-art', drawn);
+      if (drawn) btn.setAttribute('aria-description', '已有作品');
+      else btn.removeAttribute('aria-description');
     });
   }
   function save() {
@@ -538,6 +541,7 @@
   for (const [id, emoji, label, title] of pages) {
     const button = document.createElement('button');
     button.innerHTML = `<span aria-hidden="true">${emoji}</span>${label}`;
+    button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', String(id === pageId));
     button.addEventListener('click', () => {
       finish();

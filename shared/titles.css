@@ -1,0 +1,61 @@
+/* ZCOOL KuaiLe, subset for game headings. License in art/OFL.txt. */
+@font-face {
+  font-family: Playhouse;
+  src: url('art/titles.woff2') format('woff2');
+  font-display: swap;
+}
+
+.game-banner {
+  padding: 26px 36% 26px 30px;
+  border-radius: 26px;
+  position: relative;
+  overflow: hidden;
+  background: var(--banner-color);
+  border: 5px solid white;
+  box-shadow: 0 4px #38637612;
+}
+.game-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 65%;
+  background: var(--scene) center / cover;
+  mask-image: linear-gradient(to right, transparent, black 32%);
+}
+.game-banner h1 {
+  font:
+    400 clamp(1.7rem, 3.3vw, 2.7rem)/1.24 Playhouse,
+    sans-serif;
+  margin: 0;
+  letter-spacing: 0;
+}
+.game-banner p {
+  margin: 8px 0 0;
+  color: #3a5852;
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+@media (max-width: 850px) {
+  .game-banner {
+    padding: 18px 38% 18px 18px;
+  }
+  .game-banner p {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 650px) {
+  .game-banner {
+    padding: 14px 30% 14px 12px;
+    border-radius: 20px;
+  }
+  .game-banner::after {
+    left: 68%;
+    background-position: 36% center;
+  }
+  .game-banner h1 {
+    font-size: clamp(1.15rem, 5.5vw, 1.7rem);
+  }
+  .game-banner p {
+    font-size: 0.78rem;
+    margin-top: 4px;
+  }
+}

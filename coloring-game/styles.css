@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  font-family: 'Kaiti SC', 'STKaiti', 'KaiTi', sans-serif;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color: #354b4b;
   background: #d9eee9;
 }
@@ -12,7 +12,7 @@ body {
   min-height: 100dvh;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background-image: radial-gradient(#b3d6cc 1px, transparent 1px);
+  background-image: radial-gradient(#bdded5 1px, transparent 1px);
   background-size: 20px 20px;
 }
 button,
@@ -54,7 +54,7 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 26px 32px;
+  padding: 15px 32px;
 }
 .back {
   color: #354b4b;
@@ -64,11 +64,14 @@ header {
   padding: 12px;
 }
 h1 {
-  font-size: 34px;
+  font:
+    400 36px/1.15 Playhouse,
+    sans-serif;
   margin: 0;
   text-align: center;
 }
 h1 span {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
   display: block;
   font-size: 15px;
   font-weight: 400;
@@ -93,14 +96,14 @@ main {
 }
 #pages {
   display: grid;
-  gap: 13px;
+  gap: 10px;
 }
 #pages button {
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
-  padding: 14px;
+  padding: 11px;
 }
 #pages button span {
   font-size: 28px;
@@ -126,7 +129,7 @@ main {
 .paper {
   padding: 12px;
   background: white;
-  border-radius: 5px 5px 22px 5px;
+  border-radius: 20px;
   box-shadow:
     0 7px 0 #afcfc3,
     0 15px 25px #476c6618;
@@ -244,7 +247,7 @@ dialog form {
 }
 @media (max-width: 620px) {
   header {
-    padding: 16px 10px;
+    padding: 10px;
     gap: 7px;
   }
   h1 {
@@ -586,4 +589,55 @@ body {
 .gallery-card small {
   font-size: 12px;
   color: #6b7d7d;
+}
+
+@media (min-width: 951px) {
+  .paper {
+    max-width: clamp(500px, calc(138dvh - 455px), 100%);
+    margin: auto;
+  }
+  .paper-caption {
+    max-width: clamp(500px, calc(138dvh - 455px), 100%);
+    margin: auto;
+  }
+  .pages,
+  .palette {
+    padding-top: 0;
+  }
+  .hint {
+    margin: 15px 0 10px;
+  }
+  main,
+  header {
+    max-width: clamp(1024px, calc(138dvh - 46px), 1440px);
+  }
+  .tools {
+    gap: 7px;
+  }
+  .tools button {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+}
+#download {
+  background: #246f5a;
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 3px #145541;
+}
+@media (max-width: 380px) {
+  .back,
+  header button {
+    font-size: 13px;
+  }
+  header {
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  h1 {
+    font-size: 21px;
+  }
 }

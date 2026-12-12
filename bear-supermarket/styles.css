@@ -52,73 +52,64 @@ body {
 
 /* ===== WELCOME SCREEN ===== */
 #welcome {
-  position: relative;
   align-items: center;
-  justify-content: center;
-  background-color: #fff6e5;
-  background-image:
-    radial-gradient(circle at 20% 25%, rgba(248, 196, 70, 0.22), transparent 44%),
-    radial-gradient(circle at 82% 76%, rgba(229, 122, 92, 0.16), transparent 46%),
-    repeating-linear-gradient(90deg, rgba(213, 154, 98, 0.05) 0 28px, transparent 28px 56px);
+  justify-content: safe center;
+  background:
+    radial-gradient(ellipse at top, #ffffff80, transparent 80%),
+    repeating-linear-gradient(90deg, #cbf3e5 0 40px, #d6f7ec 40px 80px);
   text-align: center;
-  padding: 28px 20px 32px;
+  padding: 22px 16px max(32px, env(safe-area-inset-bottom));
   gap: 14px;
 }
 
-.welcome-awning {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 24px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--awning-coral) 0 28px,
-    var(--awning-cream) 28px 56px
-  );
-  border-bottom: 4px solid var(--wood-dark);
-  box-shadow: 0 5px 12px rgba(77, 52, 33, 0.14);
+#welcome > * {
+  flex-shrink: 0;
 }
-
 .welcome-bear {
-  width: min(230px, 60vw);
-  margin-top: 8px;
-  filter: drop-shadow(0 10px 16px rgba(94, 64, 42, 0.18));
-  animation: bearGentleBob 3.2s ease-in-out infinite;
-}
-
-.welcome-bear svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-@keyframes bearGentleBob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
+  width: min(620px, 92vw, 78dvh);
+  border: 8px solid white;
+  border-radius: 36px;
+  box-shadow:
+    0 6px #a1dcca,
+    0 12px 26px #28695625;
+  margin-bottom: 10px;
 }
 
 .welcome-title {
-  font-size: clamp(2rem, 5vw, 2.75rem);
-  font-weight: 900;
+  font:
+    400 clamp(2.5rem, 6vw, 4rem)/1.15 Playhouse,
+    var(--pcg-font-rounded);
   color: var(--brown-dark);
-  text-shadow: 0 3px 0 #f8d88a;
-  letter-spacing: 0.06em;
-  line-height: 1.15;
+  -webkit-text-stroke: 0.12em white;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px #99cfbf);
 }
 
 .welcome-subtitle {
-  font-size: 1rem;
-  color: var(--brown-medium);
-  max-width: 34ch;
-  line-height: 1.55;
+  font-size: 1.05rem;
+  color: #365f50;
+  max-width: 26em;
+  text-wrap: balance;
+  line-height: 1.6;
 }
-
+@media (max-height: 540px) {
+  #welcome {
+    gap: 8px;
+    padding: 10px 12px 20px;
+  }
+  .welcome-bear {
+    width: min(45vw, 55dvh);
+    margin: 0;
+    border-width: 4px;
+    border-radius: 20px;
+  }
+  .welcome-title {
+    font-size: 2.1rem;
+  }
+  .welcome-subtitle {
+    font-size: 0.92rem;
+  }
+}
 .welcome-actions {
   display: flex;
   flex-wrap: wrap;
@@ -130,7 +121,7 @@ body {
 .btn-start {
   background: linear-gradient(180deg, #ffce54 0%, #f59c2d 100%);
   border: 2.5px solid #c97312;
-  color: #fffdf7;
+  color: #5b3209;
   font-family: inherit;
   font-size: 1.35rem;
   font-weight: 900;
@@ -161,6 +152,7 @@ body {
 }
 
 #btn-continue {
+  color: white;
   background: linear-gradient(180deg, #74c778 0%, #489c4d 100%);
   border-color: #2f7534;
   box-shadow:
@@ -170,6 +162,15 @@ body {
   padding: 14px 30px;
 }
 
+#btn-continue:not([hidden]) + #btn-start {
+  background: white;
+  border-color: #b6ddd0;
+  box-shadow: 0 4px #b6ddd0;
+  text-shadow: none;
+  color: #356454;
+  font-size: 1rem;
+  padding: 10px 22px;
+}
 #btn-continue:active {
   box-shadow: 0 2px 0 #2f7534;
 }
@@ -922,6 +923,12 @@ body {
   padding: 20px;
 }
 
+@keyframes bearGentleBob {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
 .idle-bear {
   font-size: 64px;
   animation: bearGentleBob 2.6s ease-in-out infinite;
@@ -1332,7 +1339,6 @@ button.idle-bear {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-bear,
   .idle-bear,
   .chat-msg,
   .toy-display,

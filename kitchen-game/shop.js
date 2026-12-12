@@ -65,16 +65,18 @@ function buildShelves() {
     grid.className = 'shelf-items';
 
     for (const ing of items) {
-      const el = document.createElement('div');
-      el.className = 'shop-item' + (cart.includes(ing.id) ? ' bought entered' : '');
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.disabled = cart.includes(ing.id);
+      el.className = 'shop-item' + (el.disabled ? ' bought' : '');
       el.dataset.id = ing.id;
       el.innerHTML = `
-        <span class="item-emoji">${ing.emoji}</span>
+        <span class="food-icon" aria-hidden="true"></span>
         <span class="item-name">${ing.name}</span>
         <span class="item-price">${ing.price}元</span>`;
       el.addEventListener('click', onShopItemClick);
       if (!cart.includes(ing.id)) {
-        el.style.animationDelay = idx * 40 + 80 + 'ms';
+        el.style.animationDelay = idx * 22 + 'ms';
         el.classList.add('entering');
       }
       grid.appendChild(el);
@@ -115,6 +117,7 @@ const onShopItemClick = debounceClick(function (e) {
 
   // Mark bought
   el.classList.add('bought');
+  el.disabled = true;
   updateGoHomeBtn();
 }, 200);
 
@@ -130,11 +133,15 @@ function spawnRipple(el, e) {
 }
 
 function flyToCart(ing, fromEl) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    appendCartItem(ing.id);
+    return;
+  }
   const fromRect = fromEl.getBoundingClientRect();
   const cartRect = document.getElementById('cart-area').getBoundingClientRect();
   const clone = document.createElement('div');
-  clone.className = 'flying-item';
-  clone.textContent = ing.emoji;
+  clone.className = 'flying-item food-icon';
+  clone.dataset.id = ing.id;
   const sx = fromRect.left + fromRect.width / 2 - 20;
   const sy = fromRect.top;
   const tx = cartRect.left + cartRect.width / 2 - 20;
@@ -160,13 +167,20 @@ function flyToCart(ing, fromEl) {
 }
 
 // ===== CART =====
-function appendCartItem(id) {
-  const ing = getIngredient(id);
-  const el = document.createElement('div');
-  el.className = 'cart-item entering';
-  el.dataset.id = id;
-  el.innerHTML = `<span class="ci-emoji">${ing.emoji}</span><span class="ci-name">${ing.name}</span>`;
+function makeCartItem(ing) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'cart-item';
+  el.dataset.id = ing.id;
+  el.ariaLabel = `退回${ing.name}`;
+  el.innerHTML = `<span class="food-icon" aria-hidden="true"></span><span class="ci-name">${ing.name}</span>`;
   el.addEventListener('click', onCartItemClick);
+  return el;
+}
+
+function appendCartItem(id) {
+  const el = makeCartItem(getIngredient(id));
+  el.classList.add('entering');
   document.getElementById('cart-items').appendChild(el);
   setTimeout(() => el.classList.remove('entering'), 400);
   updateCartBadge();
@@ -191,7 +205,10 @@ const onCartItemClick = debounceClick(function () {
     flashClass('wallet', 'pulse', 300);
     // Un-gray shop item
     const shopEl = document.querySelector(`.shop-item[data-id="${id}"]`);
-    if (shopEl) shopEl.classList.remove('bought');
+    if (shopEl) {
+      shopEl.classList.remove('bought');
+      shopEl.disabled = false;
+    }
     updateCartBadge();
     updateGoHomeBtn();
   }, 300);
@@ -200,15 +217,7 @@ const onCartItemClick = debounceClick(function () {
 function syncCartDOM() {
   const container = document.getElementById('cart-items');
   container.innerHTML = '';
-  cart.forEach((id) => {
-    const ing = getIngredient(id);
-    const el = document.createElement('div');
-    el.className = 'cart-item';
-    el.dataset.id = id;
-    el.innerHTML = `<span class="ci-emoji">${ing.emoji}</span><span class="ci-name">${ing.name}</span>`;
-    el.addEventListener('click', onCartItemClick);
-    container.appendChild(el);
-  });
+  cart.forEach((id) => container.appendChild(makeCartItem(getIngredient(id))));
 }
 
 function updateCartBadge() {

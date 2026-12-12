@@ -136,7 +136,9 @@ input:focus-visible {
   font-size: 14px;
 }
 .intro {
-  padding: 38px 0 29px;
+  --scene: url('../shared/covers/english.webp');
+  --banner-color: #def5ff;
+  margin-bottom: 22px;
 }
 .eyebrow {
   color: var(--green);
@@ -989,8 +991,15 @@ footer span {
     gap: 7px;
     min-height: 73px;
   }
+  .site-header .pcg-sound-btn {
+    width: 44px;
+    padding-inline: 0;
+  }
+  .pcg-sound-btn span {
+    display: none;
+  }
   .back-link {
-    font-size: 11px;
+    font-size: 13px;
   }
   .island-brand {
     gap: 5px;
@@ -1004,7 +1013,7 @@ footer span {
     padding: 0 10px;
   }
   .intro {
-    padding: 28px 0 23px;
+    margin-bottom: 15px;
   }
   h1 {
     font-size: 31px;
@@ -1039,7 +1048,7 @@ footer span {
     gap: 24px;
   }
   .island-map {
-    height: 410px;
+    height: 345px;
     border-radius: 24px;
   }
   .map-caption {
@@ -1083,21 +1092,29 @@ footer span {
     bottom: 13px;
   }
   .departure-card {
-    padding: 22px;
+    padding: 16px;
     border-radius: 23px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .departure-card .eyebrow {
+    display: none;
+  }
+  .departure-card .round-note {
+    order: 1;
+    padding: 0;
+  }
+  .departure-card .gentle-note {
+    order: 2;
   }
   .departure-card h2 {
-    margin-top: 14px;
+    margin: 0;
+    font-size: 21px;
   }
   .selection-description {
     min-height: auto;
-    margin-bottom: 15px;
-  }
-  .round-note {
-    padding: 15px 0;
-  }
-  .departure-card .eyebrow {
-    margin-top: 4px;
+    margin-bottom: 0;
   }
   .parent-settings {
     margin-top: 28px;
@@ -1223,11 +1240,11 @@ footer span {
     font-size: 19px;
   }
   .back-link {
-    font-size: 10px;
+    font-size: 12px;
   }
   .album-link {
-    padding: 0 8px;
-    font-size: 10px;
+    padding: 0 7px;
+    font-size: 11px;
   }
   h1 {
     font-size: 28px;
@@ -1236,7 +1253,7 @@ footer span {
     display: block;
   }
   .island-map {
-    height: 390px;
+    height: 330px;
   }
   .map-node {
     width: 89px;

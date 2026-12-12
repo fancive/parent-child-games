@@ -10,6 +10,7 @@
     />
     <title>数字冒险 · 游戏小屋</title>
     <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../shared/titles.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -23,25 +24,22 @@
     </header>
     <main>
       <section id="map" aria-labelledby="map-title">
-        <div class="intro">
-          <span class="little-cloud cloud-one" aria-hidden="true">☁</span>
-          <span class="little-cloud cloud-two" aria-hidden="true">☁</span>
-          <p class="invitation">小兔的野餐之旅</p>
+        <div class="intro game-banner">
           <h1 id="map-title" tabindex="-1">带上数字，一起出发！</h1>
-          <p id="map-description">从 10 以内到 100 以内，再挑战进位、退位和填空，集齐野餐徽章。</p>
+          <p id="map-description"></p>
+        </div>
+        <div class="map-progress">
+          <p id="collection" class="collection"></p>
+          <button id="resume" class="primary" hidden>继续冒险</button>
         </div>
         <div class="adventure-map">
-          <svg class="trail" viewBox="0 0 900 330" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M100 190 C220 290 240 30 340 130 S540 300 590 190 S730 30 800 130" />
-          </svg>
-          <span class="scenery tree" aria-hidden="true">🌳</span>
-          <span class="scenery rabbit" aria-hidden="true">🐰</span>
-          <span class="scenery picnic" aria-hidden="true">🧺</span>
+          <div class="trail" aria-hidden="true">
+            <span class="scenery rabbit">🐰</span>
+            <span class="picnic">🧺</span>
+          </div>
           <div id="stages" class="stages"></div>
         </div>
         <div class="map-bottom">
-          <p id="collection" class="collection"></p>
-          <button id="resume" class="primary" hidden>继续冒险</button>
           <button id="parent-unlock" class="quiet unlock-toggle" type="button" aria-pressed="false">
             ⚙ 家长自由试玩：关
           </button>
@@ -83,7 +81,7 @@
       </section>
       <p id="storage-note" class="storage-note" role="status"></p>
     </main>
-    <footer>和宝贝一起，慢慢发现数字的乐趣。</footer>
+
     <script src="../shared/utils.js"></script>
     <script src="model.js"></script>
     <script src="game.js"></script>

@@ -60,7 +60,7 @@ h1:focus {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 20px 26px;
+  padding: 12px 26px;
 }
 .home-link {
   color: var(--ink);
@@ -83,19 +83,13 @@ h1:focus {
   font-weight: 600;
 }
 main {
-  max-width: 1040px;
+  max-width: 1140px;
   padding: 0 26px;
   margin: auto;
 }
-.intro {
-  text-align: center;
-  position: relative;
-  padding: 34px 0 22px;
-}
-.invitation {
-  color: #557644;
-  font-size: 17px;
-  margin-bottom: 12px;
+.game-banner {
+  --scene: url('../shared/covers/number.webp');
+  --banner-color: #f7ffdf;
 }
 h1 {
   font-size: clamp(28px, 4.5vw, 44px);
@@ -103,164 +97,136 @@ h1 {
   font-weight: 900;
   letter-spacing: 1px;
 }
-.intro > p:last-child {
-  margin-top: 16px;
-  line-height: 1.7;
+.map-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 6px 0;
+  font-weight: 700;
 }
-.little-cloud {
-  position: absolute;
-  color: white;
-  font-size: 80px;
-  z-index: -1;
-}
-.cloud-one {
-  left: 0;
-  top: 0;
-}
-.cloud-two {
-  right: 5px;
-  top: 80px;
-  font-size: 64px;
-}
-.adventure-map {
-  position: relative;
-  background: var(--grass);
-  border-radius: 70px 70px 35px 35px;
-  margin-top: 36px;
-  padding: 25px 26px 52px;
-  min-height: 330px;
-  border-bottom: 8px solid #badb91;
+#resume {
+  min-height: 44px;
+  font-size: 1rem;
+  padding: 10px 20px;
 }
 .trail {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  position: relative;
+  height: 36px;
+  margin: 6px 0 14px;
 }
-.trail path {
-  stroke: #fffef7;
-  stroke-width: 34;
-  fill: none;
-  stroke-linecap: round;
-  stroke-dasharray: 2 46;
+.trail::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 50%;
+  border-top: 5px dashed #a6d4ac;
+}
+.trail span {
+  position: absolute;
+  font-size: 28px;
+  line-height: 36px;
+}
+.picnic {
+  right: 2%;
 }
 .stages {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 22px;
-  z-index: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
 .stage-group {
-  min-width: 0;
-  padding: 16px;
-  background: #ffffff66;
-  border: 2px solid #a9ca88;
-  border-radius: 30px;
+  padding: 12px;
+  border-radius: 24px;
+  background: #d6efcc;
+  box-shadow: 0 4px #b8deae;
+}
+.stage-group:nth-child(2),
+.stage-group:nth-child(6) {
+  background: #d6ecff;
+  box-shadow: 0 4px #bfd9ef;
+}
+.stage-group:nth-child(3),
+.stage-group:nth-child(4) {
+  background: #ffedc7;
+  box-shadow: 0 4px #edd6a7;
 }
 .stage-group h2 {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px 12px;
-  margin-bottom: 16px;
-  font-size: 24px;
+  margin: 0 6px 10px;
+  font-size: 1.1rem;
 }
 .stage-group h2 span {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 0.9rem;
 }
 .stage-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 .stage {
-  width: 100%;
-  min-width: 0;
-  min-height: 230px;
-  background: var(--paper);
-  border: 3px solid #254b3b;
-  border-bottom-width: 7px;
-  border-radius: 90px 90px 28px 28px;
-  padding: 20px 10px;
+  background: white;
+  border-radius: 18px;
+  padding: 12px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
+  box-shadow: 0 3px #24483326;
   transition: transform 0.15s;
 }
-.stage:not(:disabled):hover {
-  transform: translateY(-5px);
+.stage:enabled {
+  box-shadow:
+    0 0 0 3px #258756,
+    0 6px #1c764d;
+}
+.stage:enabled:hover {
+  transform: translateY(-3px);
 }
 .stage:disabled {
-  border-color: #7b9574;
-  background: #eff5e4;
-  color: #506447;
+  background: #ffffffa8;
+  color: #516759;
 }
 .stage-icon {
-  font-size: 52px;
+  font-size: 2rem;
   line-height: 1.2;
 }
+.stage:disabled .stage-icon {
+  filter: saturate(0.6);
+}
 .stage strong {
-  font-size: 22px;
+  font-size: 1.1rem;
 }
-.stage-number {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #557644;
-}
+.stage-number,
 .stage small {
-  font-size: 14px;
+  font-size: 0.78rem;
 }
 .stage-state {
-  background: #e4edda;
-  padding: 6px 12px;
-  border-radius: 16px;
-  font-size: 14px;
+  font-size: 0.8rem;
+  color: #56675f;
+  font-weight: 600;
+  padding: 5px 10px;
+  margin-top: auto;
 }
-.stage:not(:disabled) .stage-state {
-  background: #ffe6a3;
-}
-.scenery {
-  position: absolute;
-  pointer-events: none;
-}
-.tree {
-  left: -16px;
-  top: -29px;
-  font-size: 74px;
-  transform: rotate(-12deg);
-}
-.rabbit {
-  font-size: 56px;
-  left: 26%;
-  bottom: 1px;
-  transform: rotate(-8deg);
-}
-.picnic {
-  font-size: 55px;
-  right: 26%;
-  bottom: 12px;
+.stage:enabled .stage-state {
+  color: white;
+  background: #248458;
+  padding-inline: 18px;
+  border-radius: 24px;
 }
 .map-bottom {
   text-align: center;
-  padding-top: 24px;
-}
-.collection {
-  font-weight: 700;
-  font-size: 18px;
-  margin-bottom: 14px;
+  padding: 18px 0 32px;
 }
 .grownup-note {
   font-size: 14px;
   line-height: 1.6;
   color: #547063;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 .primary {
   background: var(--ink);
@@ -608,16 +574,10 @@ footer {
     transform: scale(1);
   }
 }
-@media (min-width: 601px) and (max-width: 900px) {
+@media (max-width: 940px) {
   .stages {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .stage {
-    min-height: 205px;
-  }
-  .stage-pair {
-    max-width: 570px;
-    margin: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 @media (max-width: 600px) {
@@ -638,74 +598,22 @@ footer {
   main {
     padding: 0 14px;
   }
-  .intro {
-    padding-top: 18px;
-  }
-  .intro > p:last-child {
-    font-size: 14px;
-    max-width: 270px;
-    margin: 12px auto 0;
-  }
-  .adventure-map {
-    padding: 18px 12px 22px;
-    border-radius: 90px 90px 30px 30px;
-    margin-top: 15px;
-  }
   .stages {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
   }
-  .stage-group {
-    padding: 12px 10px;
-    border-radius: 28px;
-  }
-  .stage-group h2 {
-    font-size: 22px;
-    margin-bottom: 12px;
-  }
-  .stage-pair {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+  .map-progress {
+    justify-content: center;
+    text-align: center;
+    font-size: 0.9rem;
   }
   .stage {
-    min-height: 125px;
-    border-radius: 28px;
-    padding: 13px 12px;
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 4px 8px;
-    text-align: left;
+    padding: 9px 2px;
   }
   .stage-icon {
-    grid-row: span 4;
-    font-size: 43px;
+    font-size: 1.8rem;
   }
-  .stage strong {
-    font-size: 21px;
-  }
-  .stage-state {
-    font-size: 12px;
-    padding: 5px 10px;
-    justify-self: start;
-  }
-  .tree {
-    font-size: 48px;
-    left: -7px;
-    top: -23px;
-  }
-  .rabbit {
-    left: 1%;
-    bottom: 24px;
-    font-size: 40px;
-  }
-  .picnic {
-    right: 1%;
-    top: 84px;
-    bottom: auto;
-    font-size: 35px;
-  }
-  .collection {
-    font-size: 16px;
+  .stage-group {
+    padding: 10px;
   }
   .play-top {
     font-size: 14px;
